@@ -1,0 +1,21 @@
+%1	alpha	1	zsh	1	zsh	/home/user/projects/alpha	~/projects/alpha
+%2	alpha	1	zsh	2	zsh	/home/user/projects/alpha	~/projects/alpha
+%3	beta	1	zsh	1	zsh	/home/user/projects/beta	~/projects/beta
+%4	beta	1	zsh	2	zsh	/home/user/projects/beta	~/projects/beta
+%5	beta	2	zsh	1	bash	/home/user/projects/beta	tail -f app.log | ccze -A
+%6	beta	2	zsh	2	zsh	/home/user/projects/beta	~/projects/beta
+%7	gamma	1	claude	1	zsh	/home/user/projects/gamma	~/projects/gamma
+%8	gamma	1	claude	2	claude	/home/user/projects/gamma	✳ implement export feature
+%9	gamma	2	zsh	1	bash	/home/user/projects/gamma	tail -f app.log | ccze -A
+%10	gamma	2	zsh	2	zsh	/home/user/projects/gamma	~/projects/gamma
+%11	delta	1	claude	1	zsh	/home/user/projects/delta	~/projects/delta
+%12	delta	1	claude	2	claude	/home/user/projects/delta	✳ review pull request notes
+%13	delta	2	zsh	1	zsh	/home/user/projects/delta	~/projects/delta
+%14	delta	2	zsh	2	zsh	/home/user/projects/delta	~/projects/delta
+%15	workspace	1	opencode	1	opencode	/home/user/.config/tool	OpenCode
+%16	workspace	2	claude	1	claude	/home/user/projects/workspace	✳ fix build script
+%17	tools	1	zsh	1	zsh	/home/user/dev/tools/lib	…/tools/lib
+%18	remote	1	ssh	1	ssh	/home/user	ssh host1
+%19	remote	1	ssh	2	zsh	/home/user	~
+%20	notes	1	nvim	1	nvim	/home/user/vault	nvim .
+%21	sandbox	1	pi	1	pi	/home/user/projects/sandbox	pi

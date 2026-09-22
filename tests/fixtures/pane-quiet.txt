@@ -1,0 +1,11 @@
+  Summary: applied the requested change and confirmed the output matches
+  the expected result.
+
+  result: task complete at path/to/output — nothing else pending.
+
+✻ Done · 2m 10s
+
+❯
+────────────────────────────────────────────────────────────────────────────
+  project-a  Model X  ⎇ main  ctx 42%
+  -- INSERT --

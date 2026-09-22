@@ -1,0 +1,11 @@
+  Looking at the failing case, the second assertion depends on data that is
+  not guaranteed to exist for every record, so the check only passes by
+  coincidence when a particular row happens to be selected.
+
+  I have not modified anything yet.
+
+✢ Thinking… (14s · ↑ 3.1k tokens · esc to interrupt)
+
+────────────────────────────────────────────────────────────────────────────
+  project-a  Model X  ⎇ main  ctx 39%
+  -- INSERT --
