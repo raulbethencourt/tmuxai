@@ -13,7 +13,7 @@ background process behind.
 
 - Input: none. It reads a tmux option for which key to bind, falling back to a built-in default when that option is unset.
 - Output: nothing on success. On failure, one readable line (FR-017).
-- Postcondition: one binding exists and the internal tracking option holds the key that was bound. `uninstall.tmux`, run by the plugin manager's clean command or by hand, unbinds that exact key and clears the tracking option, restoring the prior state exactly (FR-018).
+- Postcondition: one binding exists and the internal tracking option holds the key that was bound. `uninstall.tmux`, run by hand — no plugin manager's clean command invokes it automatically — unbinds that exact key and clears the tracking option, removing exactly what this plugin itself created. It does not restore a binding that existed on that key before installation: the plugin never recorded what, if anything, was there before, so it has nothing to restore (FR-018).
 
 ## 2. The lister
 

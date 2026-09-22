@@ -101,10 +101,11 @@ belonging to the plugin may remain, and the cache file must contain only panes t
 exist (SC-009, FR-019).
 
 **It comes out cleanly.** `uninstall.tmux`, not a configuration reload, is what unbinds the
-key: remove the plugin from the plugin list and run the plugin manager's clean command (which
-fires `uninstall.tmux` automatically), or run `tmux run-shell <plugin_dir>/uninstall.tmux` by
-hand. Reloading the tmux configuration on its own does not remove the binding. Afterward the
-key binding must be gone and the session must behave exactly as it did before (FR-018).
+key: run `tmux run-shell <plugin_dir>/uninstall.tmux` by hand, before or instead of removing
+the plugin — no plugin manager's clean command invokes it automatically. Reloading the tmux
+configuration on its own does not remove the binding. Afterward the key binding tmuxai created
+must be gone; a binding that existed on that key before tmuxai was installed is not restored,
+since the plugin never recorded what, if anything, was there before (FR-018).
 
 **It fails readably.** Make fzf temporarily unavailable on the path and press the key. Expect
 one readable line naming the missing dependency, and no trace (FR-017).
