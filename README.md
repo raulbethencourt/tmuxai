@@ -1,0 +1,75 @@
+# tmuxai
+
+A tmux popup that lists every `claude`, `pi`, and `opencode` agent running anywhere on
+the server, tells you which one is working, waiting on you, or done, and jumps you to
+it. See [specs/001-agent-status-popup/spec.md](specs/001-agent-status-popup/spec.md) for
+the full feature spec.
+
+## Prerequisites
+
+- tmux 3.3+
+- [fzf](https://github.com/junegunn/fzf) — the popup, list, preview and live refresh are
+  all fzf's. Without it on `PATH`, the key prints one readable line naming the problem
+  instead of opening anything.
+
+## Install
+
+With a tmux plugin manager such as [TPM](https://github.com/tmux-plugins/tpm), add this
+repository to `.tmux.conf`:
+
+```tmux
+set -g @plugin '<path-or-url-to-this-repository>'
+```
+
+Then `prefix + I` to fetch it and load it. While developing, point the plugin manager at
+a local checkout instead — no build step either way.
+
+## Use
+
+`prefix` then `a` opens the popup. Move the selection with the usual fzf keys, `enter`
+jumps to the highlighted agent's pane, `esc` closes the popup without changing anything.
+The preview starts hidden; press `f2` (or `ctrl-/`, on terminals that deliver it) to show
+the selected pane's recent output, and again to hide it.
+
+## Options
+
+| tmux option | Purpose | Default |
+|---|---|---|
+| `@tmuxai-key` | Which key, after `prefix`, opens the popup | `a` |
+
+Popup size is not user-configurable: it is a built-in default, clamped to the terminal.
+This is the deliberate limit of the configuration surface — see
+[contracts/interfaces.md, section 8](specs/001-agent-status-popup/contracts/interfaces.md).
+
+## Uninstall
+
+Removing the plugin does **not** clean up after itself. TPM's own clean command
+(`prefix + alt + u`) only deletes a plugin's directory once it's taken out of the plugin
+list — it never runs anything inside that directory first, so the key binding is left
+pointing at a script that no longer exists, and the plugin's own tracking option is left
+set.
+
+Run the uninstaller yourself, before or instead of removing the plugin:
+
+```
+tmux run-shell <plugin_dir>/uninstall.tmux
+```
+
+This unbinds the key and clears its own tracking option — nothing is left behind. It can
+also be run by hand at any time to switch the plugin off without removing the checkout.
+It does not restore a binding that existed on that key before tmuxai was installed — the
+plugin never recorded what, if anything, was there before, so it has nothing to restore.
+
+## Known fragile spot
+
+Telling "waiting for you" apart from "done" works by matching each agent's prompt text
+against the tail of its captured pane output. That match is only as good as the pattern:
+
+- `pi` — confirmed against a real prompt.
+- `claude` — provisional; not yet confirmed against a live permission prompt on this
+  machine.
+- `opencode` — no pattern at all yet.
+
+Until the last two are confirmed, an agent genuinely waiting on you can read as done
+instead. It fails in the safe direction — you get a stale-looking row, never a crash or a
+false "waiting" — but it means don't fully trust "done" for claude or opencode yet.

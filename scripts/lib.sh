@@ -286,6 +286,35 @@ write_cache() {
     fi
 }
 
+# shell_quote — pure text transform, no tmux call and no side effect, like
+# every other function in this file.
+#
+# Takes one string as its argument and writes it to standard output
+# wrapped in single quotes, with every embedded single quote replaced by
+# the four-character sequence '\'' (close the quote, an escaped literal
+# quote, reopen the quote). That is portable POSIX single-quoting: inside
+# single quotes a POSIX shell recognises no other special character at
+# all, so this is also, incidentally, the only case this function has to
+# handle specially.
+#
+# Both tmuxai.tmux and scripts/popup.sh interpolate their own directory
+# path into a command string handed to a shell neither of them controls
+# (tmux's run-shell, fzf's reload and preview binds) and need that path
+# quoted the same, portable way; this is written once here, rather than
+# twice at each call site, so the two never drift apart. It replaces an
+# earlier approach, at both sites, of quoting with bash's own `printf
+# %q`: that produces bash syntax, and for a value containing an ASCII
+# control character it can switch to bash's `$'...'` ANSI-C quoting form,
+# which a strict POSIX shell such as dash does not recognise as a quote
+# at all — the quoting ends early there and the remainder of the value is
+# interpreted as shell code rather than read as literal text. Single
+# quoting has no such non-portable form to fall into.
+shell_quote() {
+    local value="$1"
+
+    printf "'%s'" "$(printf '%s' "$value" | sed "s/'/'\\\\''/g")"
+}
+
 # classify_state — T023 (tasks.md), data-model.md "Activity State", R9.
 #
 # Writes exactly one of the three literal words working, waiting or done to

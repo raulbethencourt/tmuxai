@@ -71,6 +71,9 @@ set -u
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
+# shellcheck source=./lib.sh
+source "$script_dir/lib.sh"
+
 if ! command -v fzf >/dev/null 2>&1; then
     echo "tmuxai: fzf is required but was not found on PATH"
     exit 1
@@ -163,10 +166,10 @@ popup_height=$(_tmuxai_clamp_pct "$_tmuxai_popup_height_pct")
 # command) rather than exec'd directly, so it must be shell-quoted, not
 # just embedded as plain text — an install path containing a space or a
 # shell metacharacter would otherwise break both, and a metacharacter
-# could cause unintended commands to run. `printf %q` is bash's own
-# facility for producing a shell-safe rendering of a string; it is used
-# here instead of hand-written quoting.
-printf -v script_dir_q '%q' "$script_dir"
+# could cause unintended commands to run. shell_quote (lib.sh) renders it
+# in portable single-quoted form, understood by any POSIX shell fzf might
+# run this through, not only bash.
+script_dir_q=$(shell_quote "$script_dir")
 
 rows=$("$script_dir/list-agents.sh")
 status=$?
