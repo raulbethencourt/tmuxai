@@ -426,7 +426,7 @@ read_cache() {
 #     afterwards; that, not an explicit prune step, is what keeps the file
 #     from growing without bound (R8).
 #   - scripts/preview.sh writes git-status.tsv with it, at most once per
-#     selection change: exactly one line, pane_ref/branch/dirty (data-
+#     selection change: exactly one line, path/branch/dirty (data-
 #     model.md's "Memoized Git Lookup", contracts/interfaces.md section 5)
 #     — a single-record memo of the last git lookup performed, not a
 #     per-pane fingerprint set, and always a full-file replacement of that
