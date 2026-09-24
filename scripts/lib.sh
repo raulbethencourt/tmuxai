@@ -1753,13 +1753,56 @@ render_info() {
 
     if [ "$git_branch" = 'not available' ]; then
         line6=$(_tmuxai_label_line 'git   ' "$git_branch" "$width" elide_end)
+    elif [ "$git_dirty" = 'unknown' ]; then
+        # DEFECT FIX (security audit, 2026-09-24): a repository can assign
+        # a content filter to a tracked path through a COMMITTED
+        # .gitattributes file (nested attributes files and the
+        # repository's own private $GIT_DIR/info/attributes all resolve
+        # into this the same way, since detection asks git itself rather
+        # than reading one file by hand — see scripts/preview.sh's own
+        # detection comment, T020's git block) while naming that filter's
+        # actual clean command only in its own repository-LOCAL config.
+        # Unlike core.fsmonitor and core.hooksPath, both closed on git's
+        # own command line elsewhere in that same block, the filter's NAME
+        # is the attacker's own choice, so there is no fixed config key a
+        # command-line override could blank out in advance — the only
+        # closure is to never run the working-tree comparison at all once
+        # such an assignment is found. GIT_DIRTY carries this function's
+        # own "unknown" sentinel for exactly that case: never "0" or "1",
+        # because this function is never handed either of those without a
+        # real comparison having actually run.
+        #
+        # Rendered as a third, distinct outcome alongside "clean"/
+        # "uncommitted" below and the "not available" sentinel above: the
+        # branch name is still shown (scripts/preview.sh obtained it
+        # without comparing content), but the dirty word reads plainly
+        # "unknown" and — unlike "clean"/"uncommitted" below — gets no
+        # dirty_sgr colouring of its own, only the same dim label every
+        # other line already gets via _tmuxai_label_line, so it cannot be
+        # mistaken at a glance for either verdict. Costs exactly what the
+        # owner accepted: any repository that assigns a content filter to
+        # a tracked path — git-lfs among them — shows its branch but never
+        # its dirty state.
+        dirty_word='unknown'
+
+        # Same reserve-then-elide budget T031 already established for the
+        # clean/uncommitted branch below, reused rather than reinvented.
+        dirty_companion=$(printf ' | %s' "$dirty_word")
+        branch_budget=$((width - $(cell_width "$dirty_companion") - 6))
+        if [ "$branch_budget" -lt 0 ]; then
+            branch_budget=0
+        fi
+        branch_elided=$(elide_end "$git_branch" "$branch_budget")
+        line6=$(_tmuxai_label_line 'git   ' \
+            "${branch_elided}${dirty_companion}" "$width" elide_end)
     else
         # T037 convergence (FR-007's success criterion): state the dirty
         # flag as a word, not the bare digit parse_git_status hands back —
         # "uncommitted" when GIT_DIRTY is truthy ("1"), "clean" otherwise.
-        # Only reached when GIT_BRANCH is not the sentinel, so GIT_DIRTY
-        # here is always parse_git_status's own "0" or "1", never the empty
-        # value the sentinel branch above leaves it at.
+        # Only reached when GIT_BRANCH is not the sentinel and GIT_DIRTY is
+        # not the "unknown" sentinel handled above, so GIT_DIRTY here is
+        # always parse_git_status's own "0" or "1", never the empty value
+        # the sentinel branch above leaves it at, and never "unknown".
         if [ -n "$git_dirty" ] && [ "$git_dirty" != '0' ]; then
             dirty_word='uncommitted'
             dirty_sgr="${_tmuxai_status_sgr[waiting]}"
