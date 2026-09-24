@@ -130,7 +130,7 @@ the list returns with the same entry selected.
 - **FR-007**: While the overview is open, both the set of listed agents and their states MUST refresh automatically at roughly one-second intervals with no user action.
 - **FR-008**: The user MUST be able to move the selection through the entries using the keyboard.
 - **FR-009**: The user MUST be able to switch to the selected agent's pane, and the overview MUST close when that happens.
-- **FR-010**: The user MUST be able to request a preview of the selected agent's recent pane output without leaving the overview, and dismiss that preview to return to the list with the same entry selected.
+- **FR-010**: The user MUST be able to request a preview of the selected agent's recent pane output without leaving the overview, and dismiss that preview to return to the list with the same entry selected. Superseded by FR-005 of `specs/002-popup-visual-redesign/spec.md`, which makes the preview visible as soon as the overview opens rather than only on request; this requirement no longer holds.
 - **FR-011**: The overview MUST be dismissible with a single key, returning the user to the pane it was opened from with nothing changed.
 - **FR-012**: When a listed pane no longer exists at the moment the user acts on it, the plugin MUST report that clearly and leave the user where they were.
 - **FR-013**: The overview MUST remain fully navigable when the number of entries exceeds the visible height.

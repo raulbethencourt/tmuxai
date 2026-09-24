@@ -141,6 +141,17 @@ the switch. A defensive sequence — switch the session, then select the window,
 pane — is preferred over relying on one combined target, because the combined form's behaviour
 across sessions is the sort of thing that is cheaper to make robust than to verify.
 
+**Superseded, recorded rather than deleted** (security review, 2026-09-23): the three-step
+sequence above was replaced by a single switch against the pane's own identifier. A security
+audit reproduced a real failure the sequence above was meant to guard against but did not:
+the window step reconstructed its target by concatenating the session name with the window
+index as `session:window`, but tmux permits a colon inside a session name, so a session named
+with an embedded colon made that concatenation parse as a different session-and-window pair
+than intended, sending the client to the wrong session and then reporting failure. The one-hop
+form targets the pane reference directly — a stable identifier with no embedded delimiters —
+which tmux resolves to session, window and pane in one call, closing the injection vector this
+decision's own reasoning did not anticipate. This decision no longer holds.
+
 ## R8. State between ticks
 
 **Decision**: One line-oriented file in the user's cache directory, keyed by pane reference,
