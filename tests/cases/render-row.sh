@@ -30,12 +30,13 @@
 #
 # Candidate rows are built from tests/fixtures/panes-mixed.txt so the
 # characters render_row must carry through unmangled are the real ones
-# parse-pane-list.sh and match-agent.sh already exercise: %8's title with a
-# multi-byte character, %18's title with embedded spaces, %5's title with a
-# literal pipe character. The agent field is fixed to the literal "claude"
-# for every row regardless of the fixture pane's actual reported command,
-# because render_row is a pure field mover, not a validator — which string
-# occupies that slot is irrelevant to what this test checks.
+# tests/cases/filter-valid-rows-hostile-titles.sh already exercises: %8's
+# title with a multi-byte character, %18's title with embedded spaces, %5's
+# title with a literal pipe character. The agent field is fixed to the
+# literal "claude" for every row regardless of the fixture pane's actual
+# reported command, because render_row is a pure field mover, not a
+# validator — which string occupies that slot is irrelevant to what this
+# test checks.
 #
 # Reads the fixture from disk and never invokes tmux, per
 # specs/001-agent-status-popup/research.md R10.
