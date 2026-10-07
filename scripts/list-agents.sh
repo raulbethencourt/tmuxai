@@ -167,6 +167,17 @@ fi
 # that survives filter_valid_rows.
 _tmuxai_pane_format=$'#{pane_id}\t#{pane_dead}\t#{pane_current_command}\t#{session_name}\t#{window_index}:#{window_name}\t#{pane_index}\t#{pane_title}\t'
 
+# The three Claude hook pane options in one format. `s!...!!:` is tmux's
+# regex substitution (always extended regex), deleting the matched bytes. The
+# pending and bg fields keep digits only. The pin class is spelled as removal
+# ranges (\x01-/ and <-\x7f) so it keeps digits, colon, semicolon and bytes
+# >= 0x80: a literal colon inside a modifier argument would end it, and ";" is
+# excluded from the range because the format parser also ends a modifier
+# argument at ";" or ":". Keeping those extra bytes is safe because the reader
+# validates the pin by exact equality with "<pending>:<fingerprint>"; "|" and
+# newline are always removed, so the "|" split cannot shift.
+_tmuxai_claude_opts_format=$'#{s![^0-9]!!:@tmuxai-claude-pending}|#{s![\x01-/<-\x7f]!!:@tmuxai-claude-pin}|#{s![^0-9]!!:@tmuxai-claude-bg}'
+
 # One file under the user's cache directory (constitution: "Persistent
 # state ... lives in tmux options or in one file under the user's cache
 # directory"), holding the Sample Record data-model.md describes. Missing
@@ -238,7 +249,7 @@ while IFS= read -r _row_raw_line; do
     path=$(_tmuxai_sanitize_field "$path")
 
     content=$(tmux capture-pane -p -t "$pane_ref" 2>/dev/null)
-    fingerprint=$(printf '%s' "$content" | cksum | cut -d' ' -f1)
+    fingerprint=$(printf '%s' "$content" | pane_fingerprint)
 
     prev_fingerprint="${_prev_fingerprint[$pane_ref]:-}"
     prev_changed_at="${_prev_changed_at[$pane_ref]:-}"
@@ -257,6 +268,29 @@ while IFS= read -r _row_raw_line; do
 
     waiting=$(printf '%s' "$content" | waiting_matched "$agent")
     working=$(printf '%s' "$content" | working_matched "$agent")
+
+    # Claude hook signals (@tmuxai-claude-{pending,pin,bg}, written by the
+    # plugin's Claude Code hooks): OR-only, so a hook can add waiting/working
+    # to what the screen shows but never remove it. Fetched per Claude pane
+    # (one tmux call, captured whole like path above — never read from the
+    # bulk listing, whose line framing a pane-controlled value could break),
+    # each value sanitised by tmux itself to digits (pin: digits, colon, semicolon and
+    # bytes >= 0x80; safe because the pin is only ever compared for exact
+    # equality with "<epoch>:<fingerprint>") and joined with "|", which the sanitising removes from the values.
+    if [ "$agent" = "claude" ]; then
+        claude_opts=$(tmux display-message -p -t "$pane_ref" \
+            "$_tmuxai_claude_opts_format" 2>/dev/null)
+        IFS='|' read -r claude_pending claude_pin claude_bg \
+            <<<"$claude_opts"
+        if [ "$(claude_pending_flag "$now" "${claude_pending:-}" \
+            "${claude_pin:-}" "$fingerprint")" = 1 ]; then
+            waiting=1
+        fi
+        if [ "$(claude_bg_flag "$now" "${claude_bg:-}")" = 1 ]; then
+            working=1
+        fi
+    fi
+
     state=$(classify_state "$waiting" "$ticks_since_change" "$working")
 
     cache_out+=("$(printf '%s\t%s\t%s' "$pane_ref" "$fingerprint" "$changed_at")")

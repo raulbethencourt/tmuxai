@@ -879,6 +879,12 @@ _tmuxai_git_cache_file="$_tmuxai_cache_dir/git-status.tsv"
 _tmuxai_git_lock_file="$_tmuxai_cache_dir/git-status.lock"
 mkdir -p "$_tmuxai_cache_dir" 2>/dev/null
 
+# Format for the three Claude hook pane options; see scripts/list-agents.sh
+# for the sanitising it performs and why its ranges are spelled that way
+# (the pin keeps digits, colon, semicolon and bytes >= 0x80; the reader checks
+# it by exact equality, and "|" and newline never survive).
+_tmuxai_claude_opts_format=$'#{s![^0-9]!!:@tmuxai-claude-pending}|#{s![\x01-/<-\x7f]!!:@tmuxai-claude-pin}|#{s![^0-9]!!:@tmuxai-claude-bg}'
+
 pane_ref="${1:-}"
 
 if [ -z "$pane_ref" ]; then
@@ -1144,11 +1150,13 @@ else
 fi
 
 changed_at=""
+cached_fingerprint=""
 while IFS= read -r _tmuxai_cache_line; do
     IFS=$'\x1f' read -r _tmuxai_cache_pane _tmuxai_cache_fingerprint \
         _tmuxai_cache_changed <<<"${_tmuxai_cache_line//$'\t'/$'\x1f'}"
     if [ "$_tmuxai_cache_pane" = "$pane_ref" ]; then
         changed_at="$_tmuxai_cache_changed"
+        cached_fingerprint="$_tmuxai_cache_fingerprint"
         break
     fi
 done < <(read_cache "$_tmuxai_state_cache_file")
@@ -1158,6 +1166,27 @@ case "$changed_at" in
     '' | *[!0-9]*) duration_seconds='' ;;
     *) duration_seconds=$((_tmuxai_now - changed_at)) ;;
 esac
+
+# Claude hook signals, OR-only exactly as in scripts/list-agents.sh (see the
+# comment there for the option format and why it is fetched per pane). The
+# pin is compared against the lister's cached fingerprint for this pane, not
+# a fresh capture: the pin was matched against the lister's own plain
+# capture, whereas $content here carries styling bytes. No cache entry means
+# an empty fingerprint, so pending is then honoured only inside its grace.
+if [ "$command" = "claude" ]; then
+    _tmuxai_claude_opts=$(tmux display-message -p -t "$pane_ref" \
+        "$_tmuxai_claude_opts_format" 2>/dev/null)
+    IFS='|' read -r _tmuxai_claude_pending _tmuxai_claude_pin \
+        _tmuxai_claude_bg <<<"$_tmuxai_claude_opts"
+    if [ "$(claude_pending_flag "$_tmuxai_now" \
+        "${_tmuxai_claude_pending:-}" "${_tmuxai_claude_pin:-}" \
+        "$cached_fingerprint")" = 1 ]; then
+        waiting=1
+    fi
+    if [ "$(claude_bg_flag "$_tmuxai_now" "${_tmuxai_claude_bg:-}")" = 1 ]; then
+        working=1
+    fi
+fi
 
 state=$(classify_state "$waiting" "$duration_seconds" "$working")
 
