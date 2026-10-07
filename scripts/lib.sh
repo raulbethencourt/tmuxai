@@ -1667,7 +1667,13 @@ _tmuxai_space_after_leading_symbol() {
 #      sentinel, passed straight through rather than re-detected here; its
 #      GIT_DIRTY is always empty in that case and never turned into
 #      "clean", which would be a false claim about a tree nobody could
-#      inspect)
+#      inspect) — or, the same way, the "pending" sentinel: a sibling of
+#      "not available" for a git lookup scripts/preview.sh has dispatched to
+#      a background worker but not yet resolved (research.md R1's fzf kill
+#      cadence, scripts/preview.sh's T020 block), rendered identically — a
+#      single label line, no clean/uncommitted word — since GIT_DIRTY is
+#      always empty for it too and no comparison has actually run to word
+#      either verdict
 #   7. PID combined with COMMAND (elide_end'd when overlong), labelled
 #      "pane pid" so the line reads as the pane's own per FR-011 — a pane's
 #      process id resolves to its shell, never to the agent running inside
@@ -1814,7 +1820,8 @@ render_info() {
 
     line5=$(_tmuxai_label_line 'title ' "$title" "$width" elide_end)
 
-    if [ "$git_branch" = 'not available' ]; then
+    if [ "$git_branch" = 'not available' ] || [ "$git_branch" = 'pending' ]
+    then
         line6=$(_tmuxai_label_line 'git   ' "$git_branch" "$width" elide_end)
     elif [ "$git_dirty" = 'unknown' ]; then
         # DEFECT FIX (security audit, 2026-09-24): a repository can assign
