@@ -261,6 +261,46 @@ render_row() {
     done
 }
 
+# strip_claude_tasklist — drops Claude Code's task-list block when it is the
+# last thing drawn, so waiting_matched's 5-line window can see the dialog
+# footer that block pushes upward.
+#
+# Reads pane content on standard input, writes it back out minus the block.
+# The block is: a rule, blank line(s), a header "  N tasks (D done, ...)",
+# rows "  <glyph> subject" (✔ done, ◼ in progress, ◻ pending; √ ■ □ on
+# non-Unicode terminals), activity lines indented 4+ columns (mainly the
+# in-progress task's), and an overflow line "   … +" followed by any of
+# "N in progress", "N pending", "N completed", comma-joined. It is stripped only when
+# the LAST header line is followed by nothing but task-shaped lines (blank,
+# row, activity, overflow); any other line after it means the header is
+# prose or the block is not last, and the content passes through unchanged.
+# The rule and blank lines above the header stay: they are the real gap
+# between a dialog and its task list, and dropping them would drag footer text
+# quoted in earlier prose into the 5-line window. The window is deliberately
+# not widened instead, for the same reason. Claude-only: no other agent draws this block.
+#
+# Glyphs are matched as literal alternations, never bracket expressions, so
+# the result does not depend on the locale (a C locale matches bytewise).
+strip_claude_tasklist() {
+    awk '
+        { line[NR] = $0 }
+        /^  [0-9]+ tasks \([0-9]+ done, / { hdr = NR }
+        END {
+            keep = NR
+            if (hdr) {
+                for (i = hdr + 1; i <= NR; i++)
+                    if (line[i] !~ /^ *$/ && line[i] !~ /^  (✔|◼|◻|√|■|□) / \
+                        && line[i] !~ /^    +[^ ]/ \
+                        && line[i] !~ /^ +… \+[0-9]+ (in progress|pending|completed)/)
+                        hdr = 0
+            }
+            if (hdr) {
+                keep = hdr - 1
+            }
+            for (i = 1; i <= keep; i++) print line[i]
+        }'
+}
+
 # waiting_matched — T024/T046, data-model.md "Activity State", R9.
 #
 # Takes an agent name as its single argument. Reads that pane's already
@@ -301,7 +341,12 @@ waiting_matched() {
     local agent="$1"
     local tail_content pattern
 
-    tail_content=$(tail -n 5)
+    # Claude's task-list block can be drawn below a dialog; see the helper.
+    if [ "$agent" = "claude" ]; then
+        tail_content=$(strip_claude_tasklist | tail -n 5)
+    else
+        tail_content=$(tail -n 5)
+    fi
 
     # T033 convergence (contracts/interfaces.md section 3's "not unchanged"
     # entry, Constitution Principle III). This function's own comment above
@@ -373,7 +418,7 @@ working_matched() {
     local agent="$1"
 
     if [ "$agent" = "claude" ] && tail -n 12 \
-        | grep -qE '^(  |❯ )[●◯] main( +↑ [0-9]+ more)? *$'
+        | grep -qE '^(  |❯ )(●|◯) main( +↑ [0-9]+ more)? *$'
     then
         printf '1\n'
     else

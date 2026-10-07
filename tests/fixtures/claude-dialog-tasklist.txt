@@ -1,0 +1,19 @@
+● Asking which fix to apply.
+
+────────────────────────────────────────────────────────────────────────────────
+ Which fix?
+
+ ❯ 1. Rename the route (Recommended)
+   2. Loosen the scanner
+   3. Type something.
+
+ Enter to select · ↑/↓ to navigate · Esc to cancel
+
+────────────────────────────────────────────────────────────────────────────────
+  62 tasks (55 done, 1 in progress, 6 open)
+  ◼ 001 Phase 7 (US5): marketing decides who reaches Brevo — T065–089
+  ◻ Tidy follow-ups from the scanner-fix review — handle together with #82
+  ◻ Phase 3 (US1) review minors: language fallback, regenerate result
+  ◻ Phase 4 (US2) follow-ups: guide notes, upgrade guard, uninstall-test leaks
+  ◻ Phase 5 (US3) follow-ups: parity-test hardening nits
+   … +2 pending, 55 completed
