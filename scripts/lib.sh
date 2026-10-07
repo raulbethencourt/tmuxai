@@ -45,6 +45,19 @@
 #             provisional "Do you want to proceed?" guess (T024) that a live
 #             capture showed does not actually appear on a blocked claude
 #             pane.
+#             A claude entry may carry several patterns, one per line (the
+#             table value is handed to `grep -F`, which treats each line as
+#             its own fixed string). The second one covers Claude Code's
+#             tool-permission dialogs ("Do you want to proceed?", "Do you
+#             want to make this edit to X?", ...): their question text
+#             varies per tool, but every such dialog ends on a final option
+#             reading "No, and tell Claude what to do differently (esc)"
+#             (or "Deny, and tell ..." on some dialogs). That option text
+#             was VERIFIED against the strings bundled in the installed
+#             Claude Code 2.1.292 binary, and being the last option it sits
+#             at the bottom of the dialog, inside the last-5-lines window.
+#   (Never put an empty line in a multi-pattern entry: it would match every
+#   pane.)
 #   opencode  UNPOPULATED (empty string, so it never matches). The one
 #             opencode pane reachable so far was sitting at its blank "Ask
 #             anything..." start screen, not a permission dialog, so no
@@ -54,7 +67,8 @@
 #             direction R9 records. waiting_matched degrades safely for an
 #             empty pattern regardless (tests/cases/waiting-anchoring.sh).
 declare -A _tmuxai_agents=(
-    [claude]='Enter to select · ↑/↓ to navigate · Esc to cancel'
+    [claude]='Enter to select · ↑/↓ to navigate · Esc to cancel
+and tell Claude what to do differently'
     [pi]='Ready for input'
     [opencode]=''
 )
@@ -326,6 +340,47 @@ waiting_matched() {
     fi
 }
 
+# working_matched — the "working without screen churn" counterpart of
+# waiting_matched.
+#
+# $1 is the agent name; the pane's captured content arrives on standard
+# input. Writes exactly "1" when the content shows work in flight that the
+# plain tick test cannot see, "0" otherwise (including an unrecognised or
+# empty agent name). Pure, like waiting_matched.
+#
+# Only claude is recognised. A claude pane can sit idle at its prompt (screen
+# unchanged for many ticks, so classify_state would say done) while
+# background subagents are still running. Claude Code then draws a roster
+# under the status line: a main row, then one "◯ <subagent> <activity>
+# <elapsed> · ↓ <tokens>" row per subagent. The main row is the signal: a
+# 2-column pointer slot ("  " or "❯ "), "●" (or "◯" while a subagent is being
+# viewed), "main", and optionally right-aligned "↑ N more". Anchoring on the
+# slot keeps an assistant reply bullet "● main" at column 0 from matching.
+# The "← N agents" status-line footer is deliberately NOT used: in Claude
+# Code 2.1.292 it counts OTHER background sessions waiting for input, not
+# this pane's subagents. A plain idle prompt has no roster and stays done.
+#
+# Limits: finished subagents linger in the roster for ~30s, so working can
+# trail completion briefly; and finished vs running is conveyed by colour
+# only, which plain text cannot distinguish.
+#
+# Searched in the last 12 lines rather than waiting_matched's 5: the roster
+# grows by a line per subagent below its main row, so 5 lines would lose the
+# main row at five or more subagents. Like waiting_matched, this
+# relies on the caller capturing through command substitution, which strips
+# the trailing padding (see its LOAD-BEARING INVARIANT note).
+working_matched() {
+    local agent="$1"
+
+    if [ "$agent" = "claude" ] && tail -n 12 \
+        | grep -qE '^(  |❯ )[●◯] main( +↑ [0-9]+ more)? *$'
+    then
+        printf '1\n'
+    else
+        printf '0\n'
+    fi
+}
+
 # order_rows — T048 (tasks.md), spec.md FR-014.
 #
 # Reads zero or more already-rendered inventory rows on standard input, one
@@ -572,7 +627,9 @@ strip_sgr() {
 # standard output. $1 is "1" when the pane's tail content matched this
 # agent's waiting signature and anything else otherwise. $2 is a
 # non-negative integer count of refresh ticks since the pane's fingerprint
-# last changed; 0 means it changed on the current tick.
+# last changed; 0 means it changed on the current tick. $3 is optional
+# (default 0): "1" when working_matched found work in flight on an otherwise
+# static screen.
 #
 # Order, per R9: a matched waiting signature wins outright regardless of
 # ticks_since_change, because an agent blocked on a prompt can still animate
@@ -585,9 +642,15 @@ strip_sgr() {
 classify_state() {
     local waiting_matched="$1"
     local ticks_since_change="$2"
+    local working_matched="${3:-0}"
 
     if [ "$waiting_matched" = "1" ]; then
         printf 'waiting\n'
+        return 0
+    fi
+
+    if [ "$working_matched" = "1" ]; then
+        printf 'working\n'
         return 0
     fi
 

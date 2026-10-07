@@ -1,0 +1,14 @@
+● I'll clean up the leftover temp directory from the failed run.
+
+● Bash(rm -rf /tmp/tmuxai-test-cache)
+
+────────────────────────────────────────────────────────────────────────────────
+ Bash command
+
+   rm -rf /tmp/tmuxai-test-cache
+   Remove temporary test cache directory
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don't ask again for rm commands in /home/rabeta/git_apps/tmuxai
+   3. No, and tell Claude what to do differently (esc)

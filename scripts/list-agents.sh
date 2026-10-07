@@ -256,7 +256,8 @@ while IFS= read -r _row_raw_line; do
     esac
 
     waiting=$(printf '%s' "$content" | waiting_matched "$agent")
-    state=$(classify_state "$waiting" "$ticks_since_change")
+    working=$(printf '%s' "$content" | working_matched "$agent")
+    state=$(classify_state "$waiting" "$ticks_since_change" "$working")
 
     cache_out+=("$(printf '%s\t%s\t%s' "$pane_ref" "$fingerprint" "$changed_at")")
 

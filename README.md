@@ -66,10 +66,12 @@ Telling "waiting for you" apart from "done" works by matching each agent's promp
 against the tail of its captured pane output. That match is only as good as the pattern:
 
 - `pi` — confirmed against a real prompt.
-- `claude` — provisional; not yet confirmed against a live permission prompt on this
-  machine.
+- `claude` — matched on the selector footer and on the "No, and tell Claude what to do
+  differently" option that ends every tool-permission dialog (checked against the strings
+  in the installed Claude Code 2.1.292, not against a live dialog). A claude pane idle
+  with background subagents running (its "● main" roster) reads as working.
 - `opencode` — no pattern at all yet.
 
-Until the last two are confirmed, an agent genuinely waiting on you can read as done
-instead. It fails in the safe direction — you get a stale-looking row, never a crash or a
-false "waiting" — but it means don't fully trust "done" for claude or opencode yet.
+Until opencode is confirmed, an agent genuinely waiting on you can read as done instead.
+It fails in the safe direction — you get a stale-looking row, never a crash or a false
+"waiting" — but it means don't fully trust "done" for opencode yet.
