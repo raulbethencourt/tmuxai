@@ -666,6 +666,60 @@ strip_sgr() {
     printf '%s' "$value" | sed $'s/\x1b\\[[0-9;]*[a-zA-Z]//g'
 }
 
+# pane_fingerprint: stdin -> cksum's first field of the content with trailing
+# newlines stripped. Must stay byte-for-byte equivalent to what the lister
+# does inline (`content=$(capture-pane)`, then `printf '%s' | cksum`): the
+# command substitution is what drops the trailing newlines/padding, so a
+# capture with or without them fingerprints the same.
+pane_fingerprint() {
+    local content
+    content=$(cat)
+    printf '%s' "$content" | cksum | cut -d' ' -f1
+}
+
+# claude_pending_flag NOW PENDING PIN FP: prints 1 when a Claude pane should
+# count as pending (waiting on the user), else 0. PENDING is the epoch the
+# hook recorded; it counts for a 2s draw grace (0 <= NOW-PENDING <= 2), or
+# beyond that while PIN is exactly "PENDING:FP" (the screen fingerprint FP,
+# non-empty digits, still matches the one pinned at that epoch). A future
+# PENDING is always 0. Inputs are validated digit-only with a 12-digit cap
+# before any arithmetic: bash evaluates strings in $(( )) and an untrusted
+# one could run code through an array subscript, or overflow.
+claude_pending_flag() {
+    local now="$1" pending="$2" pin="$3" fp="$4" age
+    if ! [[ "$now" =~ ^[0-9]{1,12}$ && "$pending" =~ ^[0-9]{1,12}$ ]]; then
+        printf '0\n'
+        return 0
+    fi
+    age=$((10#$now - 10#$pending))
+    if [ "$age" -lt 0 ]; then
+        printf '0\n'
+    elif [ "$age" -le 2 ]; then
+        printf '1\n'
+    elif [[ "$fp" =~ ^[0-9]+$ && "$pin" = "$pending:$fp" ]]; then
+        printf '1\n'
+    else
+        printf '0\n'
+    fi
+}
+
+# claude_bg_flag NOW BG: prints 1 when the hook's background-work epoch BG is
+# at most 300s old (0 <= NOW-BG <= 300), else 0. Digit-only, 12-digit-capped
+# validation before arithmetic, as in claude_pending_flag.
+claude_bg_flag() {
+    local now="$1" bg="$2" age
+    if ! [[ "$now" =~ ^[0-9]{1,12}$ && "$bg" =~ ^[0-9]{1,12}$ ]]; then
+        printf '0\n'
+        return 0
+    fi
+    age=$((10#$now - 10#$bg))
+    if [ "$age" -ge 0 ] && [ "$age" -le 300 ]; then
+        printf '1\n'
+    else
+        printf '0\n'
+    fi
+}
+
 # classify_state — T023 (tasks.md), data-model.md "Activity State", R9.
 #
 # Writes exactly one of the three literal words working, waiting or done to
