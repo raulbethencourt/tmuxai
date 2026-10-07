@@ -15,7 +15,10 @@
 # freshly re-resolved @tmuxai-key or built-in default, which may have
 # changed since install) and clears that tracking option — removing
 # exactly what this plugin itself created, and nothing more. The plugin
-# sets no hook anywhere, so there is none to remove here. This does not
+# registers no tmux hook, so there is none to remove here. Besides that
+# option, the Claude Code hooks may have set the pane options
+# @tmuxai-claude-pending, @tmuxai-claude-pin and @tmuxai-claude-bg on any
+# pane; those are unset on every pane of every session. This does not
 # restore a binding that existed on that key before tmuxai was ever
 # installed — the plugin never recorded what, if anything, was there
 # before, so it has nothing to restore (see tmuxai.tmux, T053).
@@ -30,3 +33,13 @@ if [ -n "$bound_key" ]; then
 fi
 
 tmux set-option -gu "$_tmuxai_bound_key_option" 2>/dev/null
+
+# The pane options the Claude hooks may have left behind, on every pane of
+# the server. Errors are silenced: no server or no panes must not abort the
+# rest of the uninstall, and unsetting an option that is not set is harmless.
+for _tmuxai_pane in $(tmux list-panes -a -F '#{pane_id}' 2>/dev/null); do
+    for _tmuxai_opt in pending pin bg; do
+        tmux set-option -pu -t "$_tmuxai_pane" \
+            "@tmuxai-claude-$_tmuxai_opt" 2>/dev/null
+    done
+done
