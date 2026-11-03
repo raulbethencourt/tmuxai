@@ -189,12 +189,18 @@ as a complete, if still content-empty, improvement on its own.
 
 ## Phase 3: User Story 2 — A list that shows only what identifies an entry and its state (Priority: P2)
 
-**Goal**: Every row in the list shows exactly the session name and the activity state, and nothing
-else, regardless of the terminal's width.
+**Goal**: Every row in the list shows exactly the status glyph, the session name, and the project
+label where one applies, and nothing else, regardless of the terminal's width.
+
+*Amended 2026-11-03 (owner decision, FR-003 as amended in `spec.md`)*: the project label was added to
+the row. T008, T009 and T010 below are complete against the earlier two-field contract and are not
+reopened by this note; the label's rendering, width priority and dimmed styling are recorded as
+T081 to T085, below (added 2026-11-03 as completed work).
 
 **Independent Test**: With several agents running, some sharing a session, confirm every row in the
-list shows exactly the session name and the activity state and nothing else, and that this holds
-regardless of how long the session name is or how narrow the list becomes (spec.md User Story 2).
+list shows exactly the status glyph, the session name, and the project label where one applies, and
+nothing else, and that this holds regardless of how long the session name is or how narrow the list
+becomes (spec.md User Story 2).
 
 ### Tests for User Story 2 (gated by T001) ⚠️
 
@@ -244,13 +250,67 @@ regardless of how long the session name is or how narrow the list becomes (spec.
   fitting.
 - [ ] T011 [US2] Verify in a live session against the Story 2 checks in
   `specs/003-three-pane-layout/quickstart.md`: with several agents running, some sharing a session,
-  confirm every row shows exactly the session name and the activity glyph and nothing else — no
-  title, no path, no window:pane locator; narrow the terminal toward the popup's own floor and
+  confirm every row shows exactly the activity glyph, the session name and the dimmed project label
+  (where one applies) and nothing else — no title, no path, no window:pane locator; narrow the terminal toward the popup's own floor and
   confirm the glyph stays legible with the session name shortening (never wrapping, never overflowing
   into the information area) as the only thing that gives way (SC-005). State the result explicitly
   when reporting the work.
 
-**Checkpoint**: The list carries only session name and state, at every width — Story 2 ships
+- [x] T081 [US2] Write the project-label tests as RED tests (FR-003 as amended 2026-11-03), in five
+  new files under `tests/cases/`: `render-display-project-label-contract.sh` (two-field row with
+  `pane_ref` untouched, the label dimmed and styling closed, no severed escape, exact visible width
+  at wide and narrow widths, `NO_COLOR` still showing the label without escapes, a hostile path's
+  escape bytes never reaching the output raw, and the title, window and pane absent from `display`);
+  `render-display-project-label-derivation.sh` (repository-root name from a subdirectory and from the
+  root, the subdirectory's own name not used, last component for a plain directory with or without a
+  trailing slash, no label for an empty path, the label omitted when it equals the session name);
+  `render-display-project-label-width.sh` (the label takes only the width left after the session name
+  and one separator, is elided at its end, is dropped when it cannot fit, and at every width from 1
+  to 45 the visible width is exact and the row is byte-identical to a row with no path where the
+  session alone fills it); `render-display-project-label-hostile-root.sh` (a symlink into a repository
+  whose root name carries a newline, a tab and an ESC byte still yields one line, two fields, the
+  original `pane_ref`, no stray escape and an exact visible width); and
+  `render-display-project-label-nonutf8.sh` (under `LC_ALL=C` the visible width is exact at every
+  width from 1 to 40, and the label is omitted where an ellipsis plus one character cannot fit).
+  Traces to `contracts/interfaces.md` section 3 and `data-model.md`'s List Row.
+- [x] T082 [US2] Implement the project label in `scripts/lib.sh` to make T081's tests pass:
+  `_tmuxai_project_label_into OUT PATH IS_UTF8` (repository root name via
+  `git rev-parse --show-toplevel`, else the path's own last component; no label for a relative path)
+  and the label branch of `render_display`, which reads the working directory from the row's eighth
+  field, reserves the label's room after the session name and one separator, elides it with the
+  locale's ellipsis, and applies its dimmed styling only after the text has been fitted. Git is called
+  once per distinct directory per render pass, cached in a local map for that pass only. Measured
+  2026-11-03: about 3 ms of label overhead for 20 rows sharing one repository directory (0.111 s
+  against 0.108 s for the whole call); twenty distinct directories were not measured at the time (measured later, see T086). Traces to
+  `contracts/interfaces.md` section 3 and `data-model.md`'s Project label row.
+- [x] T083 [US2] Review fixes to the label lookup in `scripts/lib.sh`: the git call runs with
+  `-c core.fsmonitor=` and `-c core.hooksPath=/dev/null` and with inherited `GIT_DIR`,
+  `GIT_WORK_TREE` and `GIT_COMMON_DIR` cleared, hardened the same way as `scripts/preview.sh`'s
+  repository-root lookup; a failed or refused lookup falls back to the directory's own name rather than
+  producing an error; and the derived label is sanitised before it is rendered, because a repository's
+  root name is not sanitised upstream. Traces to `contracts/interfaces.md` section 3 and the
+  pure-functions section's sanitisation rule.
+- [x] T084 [US2] Owner-authorised test change: `tests/cases/render-display-hostile-fields.sh`'s fixture
+  path was emptied, so that file tests only its hostile session field, and the label's hostile-root
+  coverage now lives in T081's `render-display-project-label-hostile-root.sh`. The owner authorised
+  this change.
+- [x] T085 [US2] Live check by the owner, 2026-11-03: the owner confirmed the project label visually
+  in a live popup session. This records the label's own check only; T011's broader list check
+  remains as written above.
+- [x] T086 [US2] Security-audit fix to the git repository-root lookup in `_tmuxai_project_label_into`
+  (`scripts/lib.sh`), recorded 2026-11-03. The lookup had no time limit: a named pipe planted as
+  `.git/HEAD` or `.git/config` in the pane's directory or an ancestor blocked git and froze the popup
+  list, which reloads every second. The lookup now runs under `timeout -k 0.1 0.5` (0.5 s limit,
+  SIGKILL 0.1 s later) and falls back to the directory's own last component on timeout or failure.
+  The separate directory-existence check was removed, since it could block on a dead network mount.
+  Without timeout(1), the git lookup is skipped and the directory name is used. A poisoned pane costs
+  at most about 0.6 s per reload, and several add up. Regression test:
+  `tests/cases/render-display-project-label-fifo-git.sh`. Measured 2026-11-03 by the reviewer for 20
+  distinct repository directories: about 29 ms extra per render pass over a baseline of about 103 ms
+  (about 130 ms total in the security audit). Traces to `contracts/interfaces.md` section 3 and
+  `data-model.md`'s Project label row.
+
+**Checkpoint**: The list carries only glyph, session name and project label, at every width — Story 2 ships
 independently, though it cannot start until T001 is resolved.
 
 ---
@@ -561,7 +621,7 @@ anything until the three regions exist to be filled in.
 
 1. Setup resolves the three tensions this plan flags in writing, unblocking Stories 2 and 3.
 2. Story 1 gives the three-region frame. This is the MVP.
-3. Story 2 gives the narrowed, two-field list.
+3. Story 2 gives the narrowed list (glyph, session name, project label — see Phase 3's amendment note).
 4. Story 3 gives the fully populated information area, git status included.
 5. Story 4 confirms the preview's existing behaviour carries over unchanged to its new position.
 6. Polish converts the guarantees carried over from 001/002, and the new ones this feature adds,
@@ -1171,7 +1231,7 @@ assuming they remain implicit in code comments.
 
 - [x] T056 Widen the preview region from 70% of the popup's width to 80% (research.md R12: the
   owner's later, explicit request after the original 30%/70% split was implemented). This is a
-  proportional split change only; the list retains its own two-field contract and the information
+  proportional split change only; the list retains its own narrowed contract (glyph, session name, project label) and the information
   area's field count and layout are unchanged. `scripts/popup.sh`'s `--preview-window right,70%`
   becomes `--preview-window right,80%`, and the pre-fzf first-frame width seed
   `_tmuxai_initial_list_width` is recomputed accordingly from a 30% estimate to a 20% estimate,

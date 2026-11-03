@@ -121,8 +121,8 @@ Everything in 001's section 4 and 002's section 2 holds except the two items bel
   exactly one argument, the pane reference in field 1 — this feature changes what `preview.sh`
   does internally (section 4, below), not how `popup.sh` invokes it.
 - **The 80×15 floor's numeric value is unchanged.** Its comment, which used to justify 80×15
-  by naming the list's old five-column content, has been rewritten to match the new two-field
-  list and the information area's own needs — a documentation fix flagged in research.md R9, not
+  by naming the list's old five-column content, has been rewritten to match the list's glyph,
+  session name and project label contract (FR-003 as amended 2026-11-03) and the information area's own needs — a documentation fix flagged in research.md R9, not
   a behavioural change.
 - **No new bind, no new flag beyond `--preview-window`.** The git-lookup gate (section 3, below)
   is internal to `preview.sh`; `popup.sh` needs no awareness of it at all (research.md R3/R4).
@@ -176,9 +176,26 @@ at load time, every function a text transformation — are unchanged and cover e
   `display`; still tolerant of an absent, zero, negative or non-numeric `WIDTH`. No longer treats
   any row as a Spacer Row: `group_rows`, the only source of one, is removed (its own entry,
   below), so every row this function now receives is an Agent Instance row. What changes:
-  `display` now contains only the status glyph and the (possibly `elide_end`-elided)
-  session name — title, working directory, pane index and window name are never read from the
-  input row for display purposes at all, and the four-candidate column-priority assembly 002
+  `display` now contains only the status glyph, the (possibly `elide_end`-elided) session name,
+  and, where width remains after them, the dimmed project label (FR-003 as amended 2026-11-03: the
+  label is the git repository root's name, or the working directory's last component outside a
+  repository, omitted when it equals the session name). Title, pane index and window name are never
+  read from the input row for display purposes at all; the working directory is read only as the
+  label's source. **Resolved 2026-11-03** (implementation in `scripts/lib.sh`, owner-confirmed
+  visually the same day): the working directory is the row's eighth field (`path`), already
+  sanitised per pane by `scripts/list-agents.sh` before the row is assembled. `render_display`
+  resolves the label itself, through the helper `_tmuxai_project_label_into`, which asks git for the
+  repository root (`git rev-parse --show-toplevel`), run with the same hardening
+  `scripts/preview.sh`'s repository-root lookup uses (`-c core.fsmonitor=`,
+  `-c core.hooksPath=/dev/null`, and inherited `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR`
+  cleared for that call). Outside a repository, or when git fails or refuses (for example, an
+  ownership check), the directory's own last component is used. Time-limited (recorded 2026-11-03, after a security audit): the git call runs under `timeout -k 0.1 0.5` (0.5 s limit, SIGKILL 0.1 s later), and a timeout falls back to the directory's own last component exactly as a failure does. A named pipe planted as `.git/HEAD` or `.git/config` in the pane's directory or an ancestor used to block git indefinitely and freeze the popup list, which reloads every second. The separate directory-existence check was removed, since it could itself block on a dead network mount; `git -C` on a missing directory fails and falls back the same way. Without timeout(1), the git lookup is skipped and the directory name is used. A poisoned pane costs at most about 0.6 s per reload, and several add up. Regression test: `tests/cases/render-display-project-label-fifo-git.sh`. A relative path gets no label. The
+  derived label is sanitised before it is rendered. Cost, measured 2026-11-03: one git call per
+  distinct directory per render pass, cached within that pass only; about 3 ms of label overhead for
+  20 rows sharing one repository directory (about 0.111 s against 0.108 s for the whole
+  `render_display` call). Measured for 20 distinct repository directories, 2026-11-03, by the reviewer: about 29 ms extra per render pass over a baseline of about 103 ms (the security audit measured about 130 ms in total), so each distinct directory's git call adds roughly 1.5 ms. Under a non-UTF-8 locale the ellipsis is three cells wide; a label is shown only
+  when the room left after the session name holds at least the ellipsis plus one character. The
+  four-candidate column-priority assembly 002
   built is removed from this function's body entirely (research.md R6). Implements FR-003
   through FR-005.
 - **`format_duration SECONDS`** — new. Writes a short, human-readable duration for a

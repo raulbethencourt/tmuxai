@@ -242,8 +242,12 @@ incidental implementation detail: recorded as `spec.md`'s FR-019, added for exac
 ## R6. `render_display`: rewritten to a two-field contract, and what specifically becomes dead code
 
 **Given**: FR-003 supersedes 002's FR-012, FR-013, FR-016 and its Column Priority Order entity
-outright — a list row now shows exactly the status glyph and the (possibly elided) session name,
-never title, path, or the window:pane locator, regardless of width.
+outright — a list row now shows the status glyph, the (possibly elided) session name, and a
+project label, never title, path, or the window:pane locator, regardless of width.
+*Amended 2026-11-03 (owner decision, FR-003 as amended in `spec.md`)*: the project label was added
+to the row, so the "exactly the status glyph and the session name" wording this paragraph
+originally carried no longer holds. The label takes only the width left after the session name and
+a separator, and is dropped first; the R6 decision below is otherwise unchanged.
 
 **Decision**: `render_display`'s *body* is rewritten; its *name*, its *output shape* (two
 tab-separated fields, `pane_ref` then `display`, unchanged from 002), its Spacer Row handling
@@ -367,7 +371,7 @@ changes.
 
 **The 80×15 floor itself is not changed.** Nothing in this feature's measurements or requirements
 demands a larger minimum terminal than 001 already established and 002 already reused unmodified
-— the list now needs *less* width than before (two short fields instead of up to five), and the
+— the list now needs *less* width than before (a glyph, a session name and a short label, instead of up to five fields), and the
 information area's own fields are short, single-line values that fit comfortably in the same
 floor that already worked when the preview side showed a full combined row of text. What does
 need correcting is the floor's *comment* in `popup.sh`, which currently justifies 80×15 by naming

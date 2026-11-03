@@ -62,13 +62,14 @@ Leave the popup open through several `every(1)` reloads (a few seconds, untouche
 all three regions and both boundaries are still exactly where they were — nothing collapses,
 resizes, or disappears on its own.
 
-### Story 2 — the list shows only session and state
+### Story 2 — the list shows only glyph, session and project label
 
-With several agents running, some sharing a session, confirm every row shows exactly the session
-name and the activity state glyph, nothing else — no title, no path, no window:pane locator,
-regardless of how the terminal is sized. Narrow the terminal toward the popup's own floor and
-confirm the glyph is always still legible, with the session name shortening (never wrapping,
-never overflowing into the information area) as the only thing that gives way.
+With several agents running, some sharing a session, confirm every row shows the activity state
+glyph, the session name, and the dimmed project label (omitted when it would equal the session
+name), nothing else — no title, no path, no window:pane locator, regardless of how the terminal
+is sized. Narrow the terminal toward the popup's own floor and confirm the glyph is always still
+legible, with the session name shortening (never wrapping, never overflowing into the information
+area) and the project label dropping away before the session name does.
 
 ### Story 3 — the information area, and the two things research.md asked to be measured directly
 

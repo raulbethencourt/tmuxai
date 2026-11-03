@@ -11,8 +11,9 @@ default. This feature redivides it into three regions: a list at roughly 20% of 
 (originally fixed at 30%, then narrowed at the owner's later, explicit request — research.md
 R12), and to its right, sharing fzf's single preview slot, an information area at roughly the top 20% of
 that region's height and the live pane preview filling the rest, with a rule drawn between them.
-The list row itself shrinks to exactly two things — session name and activity state — so
-everything else it used to carry (title, working directory, window:pane locator) moves into the
+The list row itself shrinks to a status glyph, the session name, and a project label (the git
+repository the pane works in, FR-003 as amended 2026-11-03) — so everything else it used to carry
+(title, working directory, window:pane locator) moves into the
 information area, which grows to show all of it plus fields the list never carried at all: the
 agent's own name, its full working directory, its pane title, how long it has held its current
 state, the working directory's git branch and dirty status, and the pane's process id and
@@ -305,14 +306,15 @@ scripts/
 │                         #   $FZF_PREVIEW_COLUMNS, and the pane preview body sized from the
 │                         #   remaining $FZF_PREVIEW_LINES, in that order, as one composed
 │                         #   standard-output stream.
-└── lib.sh               # Changed: render_display's body rewritten to a two-field (glyph,
-                          #   elided session name) contract; two new pure functions,
+└── lib.sh               # Changed: render_display's body rewritten to a (glyph, elided session
+                          #   name, width-permitting dimmed project label) contract; two new pure functions,
                           #   format_duration and parse_git_status; render_info, a new pure
                           #   composer for the information area's text block. No function
                           #   removed; no existing function's public contract narrowed except
                           #   render_display's own (widened is not the right word either — its
-                          #   output shape, pane_ref + display, is unchanged; only what display
-                          #   can now contain shrinks).
+                          #   output shape, pane_ref + display, is unchanged; what display can
+                          #   contain changes: title, path and window:pane are out, the project
+                          #   label is in, per FR-003 as amended 2026-11-03).
 tests/
 ├── run.sh                # Unchanged
 ├── fixtures/             # Gains one new fixture: a recorded `git status --porcelain --branch`
