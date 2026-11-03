@@ -1,0 +1,14 @@
+
+ ←  ☐ Reply rule  ☐ Trial bases  ☐ Install path  ☐ Drafts  ✔ Submit  →
+
+Spec 004 plan, critic blocker 2: the AI review posts a new comment on every push, and findings can vanish from one comment to the next. Which findings must the author answer?
+
+❯ 1. All comments (Recommended)
+     Every blocking finding in any review comment on the PR gets one answer.
+  2. Latest comment only
+     Only findings in the newest comment need an answer.
+  3. Type something.
+──────────────────────────────────────
+  4. Chat about this
+
+Enter to select · Tab/Arrow keys to navigate · Esc to cancel

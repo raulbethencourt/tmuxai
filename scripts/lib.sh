@@ -56,6 +56,11 @@
 #             was VERIFIED against the strings bundled in the installed
 #             Claude Code 2.1.292 binary, and being the last option it sits
 #             at the bottom of the dialog, inside the last-5-lines window.
+#             The third one covers the multi-question (tabbed) AskUserQuestion
+#             dialog, whose footer reads "Enter to select · Tab/Arrow keys to
+#             navigate · Esc to cancel" (differs from the single-question
+#             "↑/↓ to navigate" footer). VERIFIED against the strings in the
+#             Claude Code 2.1.317 binary and observed live 2026-11-03.
 #   (Never put an empty line in a multi-pattern entry: it would match every
 #   pane.)
 #   opencode  UNPOPULATED (empty string, so it never matches). The one
@@ -68,7 +73,8 @@
 #             empty pattern regardless (tests/cases/waiting-anchoring.sh).
 declare -A _tmuxai_agents=(
     [claude]='Enter to select · ↑/↓ to navigate · Esc to cancel
-and tell Claude what to do differently'
+and tell Claude what to do differently
+Enter to select · Tab/Arrow keys to navigate · Esc to cancel'
     [pi]='Ready for input'
     [opencode]=''
 )
