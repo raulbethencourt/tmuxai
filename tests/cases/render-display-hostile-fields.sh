@@ -108,7 +108,8 @@ _rdh_agent='claude'
 _rdh_window='3:relay'
 _rdh_pane='2'
 _rdh_title='sync worker queue'
-_rdh_path='/srv/apps/relay-service/workdir'
+# 2026-11-03 (owner-authorised, FR-003 amendment): path is empty so no dimmed project label renders; this file tests only the hostile session field.
+_rdh_path=''
 
 _rdh_width_generous=200
 

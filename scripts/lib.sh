@@ -1088,6 +1088,35 @@ _tmuxai_fit_width() {
     fi
 }
 
+# _tmuxai_project_label_into OUT PATH IS_UTF8 — sets OUT to the sanitised name
+# of the git repository root containing PATH, else PATH's own last component;
+# empty for no label. PATH must be absolute (else empty: git -C would resolve
+# it against the caller's cwd). Quiet on failure: an unreadable or
+# ownership-refused repository falls back to the directory's own name. Git
+# runs hardened like preview.sh's _tmuxai_git_filter_scope_root (no fsmonitor,
+# no hooks) with inherited GIT_DIR/GIT_WORK_TREE/GIT_COMMON_DIR removed in the
+# substitution's subshell (no extra fork). The root name can contain control
+# bytes (symlink target, repository config), so the label itself is sanitised.
+# git runs under timeout (0.5 s, SIGKILL 0.1 s later): a FIFO planted as
+# .git/HEAD or .git/config blocks git forever, and the lister runs before fzf
+# and on every 1 s reload. No separate -d test either, which could hang on a
+# dead mount: git -C on a missing dir fails and falls back the same way.
+# Without timeout(1) the lookup is skipped (own-name fallback, never a hang).
+_tmuxai_project_label_into() {
+    local -n _tmuxai_pl_out="$1"
+    local dir="$2" root=''
+    _tmuxai_pl_out=''
+    case "$dir" in /*) ;; *) return 0 ;; esac
+    while [ "${#dir}" -gt 1 ] && [ "${dir%/}" != "$dir" ]; do dir="${dir%/}"; done
+    if command -v timeout >/dev/null 2>&1; then
+        root=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+            timeout -k 0.1 0.5 git -c core.fsmonitor= -c core.hooksPath=/dev/null \
+                -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=''
+    fi
+    [ -n "$root" ] || root="$dir"
+    _tmuxai_sanitize_field_into _tmuxai_pl_out "${root##*/}" "$3"
+}
+
 # render_display — T010 (tasks.md), contracts/interfaces.md section 3,
 # research.md R6.
 #
@@ -1108,9 +1137,10 @@ _tmuxai_fit_width() {
 #
 # FR-003 narrows this function's own contract (research.md R6, superseding
 # 002's Column Priority Order entity outright): a list row's display is now
-# only the status glyph and the session name, never the title, the working
-# directory, the pane index or the window name — none of those fields are
-# read from the input row for display purposes at all any more, so the
+# the status glyph, the session name and, in whatever room is left, a dimmed
+# project label derived from the working directory
+# (_tmuxai_project_label_into, above) — never the title, the pane index or
+# the window name, which are not read for display at all any more, so the
 # four-candidate column-priority assembly 002 built here, and the
 # reserved-budget split it once made between title and path, are both gone.
 # What replaces it (FR-004/FR-005): the glyph is reserved first, exactly
@@ -1138,9 +1168,8 @@ _tmuxai_fit_width() {
 # ordering when touching this function again: styling earlier, or stripping
 # escapes back out to measure/truncate, reintroduces exactly that defect.
 #
-# SESSION, the one field this function ever reads for display content, is
-# free text originating outside this plugin's control (a tmux session name),
-# exactly like render_info's own free-text fields one call site over
+# SESSION is free text originating outside this plugin's control (a tmux
+# session name), exactly like render_info's own free-text fields one call site over
 # (_tmuxai_sanitize_field, above) — sanitised immediately after extraction,
 # before elide_end/_tmuxai_fit_width ever see it. The input row itself is
 # reconstructed across as many physical lines as it takes before that
@@ -1150,7 +1179,8 @@ _tmuxai_fit_width() {
 # immediately after render_row, that reconstruction is enough on its own to
 # stop an embedded newline from fabricating a second, attacker-controlled
 # row. That direct-feed shape is exactly how this function's own tests
-# exercise it.
+# exercise it. The path is already sanitised upstream (list-agents.sh) and is
+# only passed to git; the label derived from it is sanitised here.
 #
 # CURRENT STATE (code review, 2026-09-23; collapsed from two superseded
 # passes that each got this wrong in a different way — the git history of
@@ -1177,6 +1207,17 @@ render_display() {
     local _tmuxai_raw_line _tmuxai_row_buf _tmuxai_row_buf_no_tabs
     local _tmuxai_tab_count glyph_plain glyph_styled glen display
     local reserved remaining session_elided plain
+    local label label_room label_elided label_pad swidth ellipsis ew is_utf8=0
+    local -A label_cache=()
+
+    if _tmuxai_utf8_locale; then
+        is_utf8=1
+        ellipsis='…'
+        ew=1
+    else
+        ellipsis='...'
+        ew=3
+    fi
 
     case "$width" in
         '' | *[!0-9]*) width="$_tmuxai_render_display_default_width" ;;
@@ -1238,14 +1279,12 @@ render_display() {
     # This does not, on its own, make the reconstructed SESSION field safe:
     # the embedded newline is still there, inside the reconstructed row's
     # own text, and still cannot be preserved as data by any `read`-based
-    # split. That is exactly the field-level defence below
-    # (_tmuxai_sanitize_field) has to cover for the escape-sequence half of
-    # this defect — SESSION is sanitised immediately after extraction, the
-    # one field this function's narrowed contract (contracts/interfaces.md
-    # section 3) ever measures or shortens, mirroring what render_info
-    # already does for its own free-text fields one call site over. Reuses
-    # the one sanitising helper this file already has; no second stripping
-    # mechanism is added.
+    # split. That is what the field-level defence below has to cover for the
+    # escape-sequence half of this defect — SESSION and the path-derived
+    # project label are sanitised (_tmuxai_sanitize_field_into) before being
+    # measured or shortened, mirroring what render_info does for its own
+    # free-text fields. Reuses the file's existing sanitising helper; no
+    # second stripping mechanism is added.
     _tmuxai_row_buf=''
     while IFS= read -r _tmuxai_raw_line; do
         if [ -z "$_tmuxai_row_buf" ]; then
@@ -1266,7 +1305,7 @@ render_display() {
             path <<<"${_tmuxai_raw_line//$'\t'/$'\x1f'}"
         [ -n "$pane_ref" ] || continue
 
-        session=$(_tmuxai_sanitize_field "$session")
+        _tmuxai_sanitize_field_into session "$session" "$is_utf8"
 
         glyph_plain=$(_tmuxai_status_glyph_plain "$state")
 
@@ -1284,6 +1323,34 @@ render_display() {
 
         glyph_styled=$(status_render "$state")
         glen=$(cell_width "$glyph_plain")
+
+        # Project label, fitted on plain text before styling: shown only with
+        # room for the locale's ellipsis plus one character, so the row can
+        # never exceed WIDTH. Otherwise the row is the no-label row below.
+        label=''
+        if [ -n "$path" ]; then
+            if [ -z "${label_cache[$path]+x}" ]; then
+                _tmuxai_project_label_into label "$path" "$is_utf8"
+                label_cache[$path]="$label"
+            fi
+            label="${label_cache[$path]}"
+        fi
+        swidth=${#session_elided}
+        label_room=$((remaining - swidth - 1))
+        if [ -n "$label" ] && [ "$label" != "$session" ] \
+            && [ "$label_room" -ge $((ew + 1)) ]; then
+            label_elided="$label"
+            if [ "${#label}" -gt "$label_room" ]; then
+                label_elided="${label:0:label_room-ew}$ellipsis"
+            fi
+            label_pad=$((label_room - ${#label_elided}))
+            if [ -z "${NO_COLOR:-}" ]; then
+                label_elided=$'\033['"${_tmuxai_status_sgr[done]}m${label_elided}"$'\033[0m'
+            fi
+            printf '%s\t%s%s %s%*s\n' "$pane_ref" "$glyph_styled" \
+                "${plain:glen}" "$label_elided" "$label_pad" ''
+            continue
+        fi
 
         printf '%s\t%s%s\n' "$pane_ref" "$glyph_styled" "${display:glen}"
     done
