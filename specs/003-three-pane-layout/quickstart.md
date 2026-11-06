@@ -62,14 +62,17 @@ Leave the popup open through several `every(1)` reloads (a few seconds, untouche
 all three regions and both boundaries are still exactly where they were — nothing collapses,
 resizes, or disappears on its own.
 
-### Story 2 — the list shows only glyph, session and project label
+### Story 2 — the list shows only glyph, project name and branch
 
-With several agents running, some sharing a session, confirm every row shows the activity state
-glyph, the session name, and the dimmed project label (omitted when it would equal the session
-name), nothing else — no title, no path, no window:pane locator, regardless of how the terminal
-is sized. Narrow the terminal toward the popup's own floor and confirm the glyph is always still
-legible, with the session name shortening (never wrapping, never overflowing into the information
-area) and the project label dropping away before the session name does.
+With several agents running, some in the same repository, confirm every row shows the activity
+state glyph, the project name (the repository root's name, or the directory's own name outside a
+repository), and the dimmed git branch where the working directory is inside a repository (a
+commit hash on a detached HEAD; nothing outside a repository), and nothing else. No session name,
+title, path, or window:pane locator appears, regardless of how the terminal is sized. Confirm rows
+are ordered by project name, then branch, then window and pane. Narrow the terminal toward the
+popup's own floor and confirm the glyph is always still legible, with the project name shortening
+(never wrapping, never overflowing into the information area) and the branch dropping away before
+the project name does.
 
 ### Story 3 — the information area, and the two things research.md asked to be measured directly
 

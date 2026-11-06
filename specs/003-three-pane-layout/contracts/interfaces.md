@@ -122,7 +122,7 @@ Everything in 001's section 4 and 002's section 2 holds except the two items bel
   does internally (section 4, below), not how `popup.sh` invokes it.
 - **The 80×15 floor's numeric value is unchanged.** Its comment, which used to justify 80×15
   by naming the list's old five-column content, has been rewritten to match the list's glyph,
-  session name and project label contract (FR-003 as amended 2026-11-03) and the information area's own needs — a documentation fix flagged in research.md R9, not
+  project name and branch contract (FR-003 as amended 2026-11-06) and the information area's own needs — a documentation fix flagged in research.md R9, not
   a behavioural change.
 - **No new bind, no new flag beyond `--preview-window`.** The git-lookup gate (section 3, below)
   is internal to `preview.sh`; `popup.sh` needs no awareness of it at all (research.md R3/R4).
@@ -176,25 +176,31 @@ at load time, every function a text transformation — are unchanged and cover e
   `display`; still tolerant of an absent, zero, negative or non-numeric `WIDTH`. No longer treats
   any row as a Spacer Row: `group_rows`, the only source of one, is removed (its own entry,
   below), so every row this function now receives is an Agent Instance row. What changes:
-  `display` now contains only the status glyph, the (possibly `elide_end`-elided) session name,
-  and, where width remains after them, the dimmed project label (FR-003 as amended 2026-11-03: the
-  label is the git repository root's name, or the working directory's last component outside a
-  repository, omitted when it equals the session name). Title, pane index and window name are never
-  read from the input row for display purposes at all; the working directory is read only as the
-  label's source. **Resolved 2026-11-03** (implementation in `scripts/lib.sh`, owner-confirmed
+  `display` now contains only the status glyph, the (possibly `elide_end`-elided) project name,
+  and, where width remains after it, the dimmed git branch (FR-003 as amended 2026-11-06: the
+  project name is the git repository root's name, or the working directory's last component
+  outside a repository; the branch is shown only inside a repository). The session name is never
+  displayed. Title, pane index and window name are never read from the input row for display
+  purposes at all; the working directory is read only as the source of the project name and
+  branch. **Resolved 2026-11-03** (implementation in `scripts/lib.sh`, owner-confirmed
   visually the same day): the working directory is the row's eighth field (`path`), already
   sanitised per pane by `scripts/list-agents.sh` before the row is assembled. `render_display`
-  resolves the label itself, through the helper `_tmuxai_project_label_into`, which asks git for the
-  repository root (`git rev-parse --show-toplevel`), run with the same hardening
+  resolves both itself, through the helper `_tmuxai_project_branch_into`, which makes one git call
+  per path (`git rev-parse --show-toplevel HEAD --abbrev-ref HEAD`, returning the root, the HEAD
+  commit and the abbreviated ref). That helper replaced `_tmuxai_project_label_into` on 2026-11-06,
+  which is removed. The git call runs with the same hardening
   `scripts/preview.sh`'s repository-root lookup uses (`-c core.fsmonitor=`,
   `-c core.hooksPath=/dev/null`, and inherited `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR`
   cleared for that call). Outside a repository, or when git fails or refuses (for example, an
-  ownership check), the directory's own last component is used. Time-limited (recorded 2026-11-03, after a security audit): the git call runs under `timeout -k 0.1 0.5` (0.5 s limit, SIGKILL 0.1 s later), and a timeout falls back to the directory's own last component exactly as a failure does. A named pipe planted as `.git/HEAD` or `.git/config` in the pane's directory or an ancestor used to block git indefinitely and freeze the popup list, which reloads every second. The separate directory-existence check was removed, since it could itself block on a dead network mount; `git -C` on a missing directory fails and falls back the same way. Without timeout(1), the git lookup is skipped and the directory name is used. A poisoned pane costs at most about 0.6 s per reload, and several add up. Regression test: `tests/cases/render-display-project-label-fifo-git.sh`. A relative path gets no label. The
-  derived label is sanitised before it is rendered. Cost, measured 2026-11-03: one git call per
+  ownership check), the directory's own last component is used as the project name and no branch is
+  shown. The branch is empty outside a repository, on an unborn branch, and for a relative path; on
+  a detached HEAD it is the seven-character commit hash. Time-limited (recorded 2026-11-03, after a security audit): the git call runs under `timeout -k 0.1 0.5` (0.5 s limit, SIGKILL 0.1 s later), and a timeout falls back to the directory's own last component exactly as a failure does. A named pipe planted as `.git/HEAD` or `.git/config` in the pane's directory or an ancestor used to block git indefinitely and freeze the popup list, which reloads every second. The separate directory-existence check was removed, since it could itself block on a dead network mount; `git -C` on a missing directory fails and falls back the same way. Without timeout(1), the git lookup is skipped and the directory name is used. A poisoned pane costs at most about 0.6 s per reload, and several add up. Regression test: `tests/cases/render-display-project-label-fifo-git.sh`. A relative path gets neither a project name
+  nor a branch. The derived project name and branch are sanitised before they are rendered. Cost, measured 2026-11-03: one git call per
   distinct directory per render pass, cached within that pass only; about 3 ms of label overhead for
   20 rows sharing one repository directory (about 0.111 s against 0.108 s for the whole
-  `render_display` call). Measured for 20 distinct repository directories, 2026-11-03, by the reviewer: about 29 ms extra per render pass over a baseline of about 103 ms (the security audit measured about 130 ms in total), so each distinct directory's git call adds roughly 1.5 ms. Under a non-UTF-8 locale the ellipsis is three cells wide; a label is shown only
-  when the room left after the session name holds at least the ellipsis plus one character. The
+  `render_display` call). Measured for 20 distinct repository directories, 2026-11-03, by the reviewer: about 29 ms extra per render pass over a baseline of about 103 ms (the security audit measured about 130 ms in total), so each distinct directory's git call adds roughly 1.5 ms. Under a non-UTF-8 locale the ellipsis is three cells wide; a branch is shown only
+  when the room left after the project name and one separating space holds at least the ellipsis
+  plus one character; otherwise the row is the project-only row. The
   four-candidate column-priority assembly 002
   built is removed from this function's body entirely (research.md R6). Implements FR-003
   through FR-005.
@@ -332,7 +338,7 @@ at load time, every function a text transformation — are unchanged and cover e
 
 `summarize_counts`, `elide_middle`, `elide_end`, `cell_width`,
 `_tmuxai_utf8_locale`, `_tmuxai_fit_width`, `_tmuxai_fit_width`'s tolerant-`WIDTH` convention,
-`render_row`, `order_rows`, `classify_state`, `read_cache`,
+`render_row`, `classify_state`, `read_cache`,
 and `shell_quote` are all byte-for-byte unchanged (`filter_valid_rows`, previously listed here, is
 now its own "not unchanged" entry below; `group_rows`, also previously listed here, is removed
 entirely — see its own entry below). Every existing test
@@ -341,6 +347,16 @@ case in `tests/cases/` other than `render-display.sh` and `render-display-extens
 the departures and additions recorded in this section continues to exercise exactly the behaviour
 it already exercises, since none of those remaining functions' inputs or outputs change.
 
+- **`order_rows`** — not unchanged; its sort key changed on 2026-11-06 (owner decision, FR-003 as
+  amended 2026-11-06). It still reads the eight-field rows and writes each back with every field
+  byte-identical, so the only change is order. Rows are now sorted by project name, then branch,
+  then window and pane, instead of by session, window and pane. Project name and branch are not
+  input fields: they are derived from the path (field 8) by `_tmuxai_project_branch_into` (see
+  `render_display WIDTH` above), looked up once per distinct path per run. Project and branch sort
+  as bytes under `LC_ALL=C`; window and pane sort numerically on their leading integer, as before.
+  Session (field 4) no longer takes part in ordering, and rows are no longer grouped by session.
+  The test cases for this order are `tests/cases/stable-order.sh` and
+  `tests/cases/lister-order-project-branch.sh`.
 - **`waiting_matched`** — not unchanged; an accepted departure from the "unchanged" list above
   (Phase 7 convergence, `tasks.md` T033). The function's own comment already promises it tolerates
   an agent name absent from its table, but an empty name instead indexed its associative array

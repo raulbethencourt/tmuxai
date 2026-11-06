@@ -3,8 +3,10 @@
 This extends `specs/001-agent-status-popup/data-model.md` and
 `specs/002-popup-visual-redesign/data-model.md` rather than replacing either. The Agent Instance,
 Recognised Agent Set, Activity State and Sample Record entities from 001 are unchanged. The
-Status Role and Session Group entities from 002 are unchanged — grouping itself is not superseded
-by this feature (research.md R6). **The Spacer Row entity from 002 is since removed** (UI defect
+Status Role entity from 002 is unchanged. Session Group from 002 is superseded for list order
+(2026-11-06, FR-003 as amended 2026-11-06): rows are ordered by project name and branch, not
+grouped by session (`contracts/interfaces.md` section 3, `order_rows`). Its earlier statement
+that grouping itself is not superseded (research.md R6) no longer holds for the list. **The Spacer Row entity from 002 is since removed** (UI defect
 fix, owner direction, 2026-09-23, `tasks.md` T049): it was reachable as a selectable, no-pane-behind-
 it row, so `group_rows`, its sole producer, is deleted rather than patched. The Column Priority
 Order entity from 002 is
@@ -55,30 +57,32 @@ only visible on shorter terminals.
 
 Unchanged in name and in its position in the pipeline (still produced by `render_display` after
 `order_rows` — `group_rows` no longer runs between them, removed per T049 above), changed in what
-it carries: per FR-003 as amended 2026-11-03 (owner decision) — the
-Agent Instance's activity state, rendered as a status glyph; its session name; and a project
-label. Title, pane index and window locator, all of which a List Row carried under 002, move to
+it carries: per FR-003 as amended 2026-11-06 (owner decision, superseding the 2026-11-03 amendment) — the
+Agent Instance's activity state, rendered as a status glyph; its project name; and its git
+branch, where one applies. The session name is no longer shown in a row. Title, pane index and window locator, all of which a List Row carried under 002, move to
 Agent Detail (below) and are never assembled into a List Row again. The working directory is never
-shown in a List Row either; it is read only to derive the project label.
+shown in a List Row either; it is read only to derive the project name and branch.
 
 | Field | Meaning | Source |
 |---|---|---|
 | Status glyph | Same Status Role glyph 002 already defines (`status_render`/`_tmuxai_status_glyph_plain`), unchanged. Never dropped for width, per FR-005. | `state` (Agent Instance) |
-| Session name | The tmux session the pane belongs to, elided from its end (`elide_end`) when the list is too narrow to show it in full, and droppable to zero width before the glyph is ever touched. | `session` (Agent Instance) |
-| Project label | The name of the git repository root containing the pane's working directory; the last component of the working directory when it is not inside a git repository, or when git fails, refuses (e.g. an ownership check) or times out (0.5 s, SIGKILL 0.1 s later; recorded 2026-11-03, after a security audit); absent when no working directory is known, when the path is relative, or when it is identical to the session name. Rendered dimmed, elided from its end (`elide_end`), and dropped entirely when it cannot fit after the session name. | Working directory (`#{pane_current_path}`, tmux; the row's eighth field, sanitised per pane by `scripts/list-agents.sh`), resolved to its repository root by `_tmuxai_project_label_into` (`scripts/lib.sh`) through `git rev-parse --show-toplevel`, run with the same hardening as `scripts/preview.sh`'s root lookup. Cost, measured 2026-11-03: one git call per distinct directory per render pass, cached within that pass; about 3 ms for 20 rows sharing one repository directory (0.111 s against 0.108 s for the whole `render_display` call); measured 2026-11-03 by the reviewer for 20 distinct repository directories: about 29 ms extra per render pass over a baseline of about 103 ms (about 130 ms total in the security audit). |
+| Project name | The name of the git repository root containing the pane's working directory; the last component of the working directory when it is not inside a git repository, or when git fails, refuses (e.g. an ownership check) or times out (0.5 s, SIGKILL 0.1 s later; recorded 2026-11-03, after a security audit); absent (the row is the glyph alone) when no working directory is known or the path is relative. Rendered plain, elided from its end (`elide_end`) to whatever width remains after the glyph. | Working directory (`#{pane_current_path}`, tmux; the row's eighth field, sanitised per pane by `scripts/list-agents.sh`), resolved by `_tmuxai_project_branch_into` (`scripts/lib.sh`) through one `git rev-parse --show-toplevel HEAD --abbrev-ref HEAD` call, run with the same hardening as `scripts/preview.sh`'s root lookup. |
+| Git branch | The branch name at the working directory's HEAD, or its seven-character commit hash on a detached HEAD. Absent outside a git repository and on an unborn branch. Rendered dimmed, elided from its end (`elide_end`), and shown only when the room left after the project name and one separating space holds at least the locale's ellipsis plus one character; otherwise dropped. | The same git call as the project name (`_tmuxai_project_branch_into`). Cost: one git call per distinct path per render pass, cached within that pass; measured 2026-11-03 for 20 distinct repository directories, about 29 ms extra per render pass over a baseline of about 103 ms. |
 
 **Validation rules**
 
 - A List Row never contains a title, a pane index, or a window locator, regardless of width.
-  The working directory appears in a List Row only through the project label.
-- The glyph is reserved first; the session name receives whatever width remains after the glyph
-  and one separating space, per FR-005. The project label receives whatever width remains after
-  the session name and one separating space, and is dropped when none remains. Under a
-  non-UTF-8 locale the ellipsis is three cells wide, so a label is shown only when at least the
-  ellipsis plus one character fit (recorded 2026-11-03, with the implementation).
-- Two Agent Instances sharing a session still produce two List Rows, both showing the same
-  session name, distinguished by being separate rows and, where their labels differ, by the label
-  (spec's own Assumptions, unchanged from 002's reading of "project name").
+  The working directory appears in a List Row only through the project name and branch.
+- The glyph is reserved first; the project name receives whatever width remains after the glyph
+  and one separating space, per FR-005. The git branch receives whatever width remains after the
+  project name and one separating space, and is dropped when none remains. Under a non-UTF-8
+  locale the ellipsis is three cells wide, so a branch is shown only when at least the ellipsis
+  plus one character fit (recorded 2026-11-03 for the label; carried over to the branch on
+  2026-11-06 with the implementation).
+- Rows are ordered by project name, then branch, then window and pane numerically (`order_rows`,
+  `contracts/interfaces.md` section 3). Two Agent Instances in the same repository and on the same
+  branch still produce two List Rows, showing the same project name and branch, distinguished by
+  being separate rows and ordered by window and pane.
 
 ## Agent Detail
 
@@ -251,8 +255,9 @@ shorter path. Full shape: `contracts/interfaces.md` section 5.
   is built from the same Agent Instance concept, gathered independently by `preview.sh` rather
   than reusing `list-agents.sh`'s own already-built row, since the selected pane and the tick
   that redraws the list are not the same event (research.md R1).
-- **Status Role**, **Session Group** (002, unchanged): the List Row's glyph is the same Status Role
-  table; grouping itself is untouched by this feature (research.md R6). **Spacer Row** (002,
+- **Status Role** (002, unchanged): the List Row's glyph is the same Status Role table.
+  **Session Group** (002, superseded for list order 2026-11-06): rows are no longer grouped by
+  session (FR-003 as amended 2026-11-06). **Spacer Row** (002,
   removed): its sole producer, `group_rows`, is deleted — see the entry at the top of this document
   and `tasks.md` T049.
 - **Column Priority Order** (002, retired): no replacement entity exists for it. The List Row no
@@ -261,7 +266,8 @@ shorter path. Full shape: `contracts/interfaces.md` section 5.
   a ranked-list entity.
 - **Display Row** (002, unchanged in shape, changed in content): still exactly two tab-separated
   fields, `pane_ref` then `display` — the shape is unchanged, but `display` can now only ever
-  contain a glyph and an elided session name, never the five-column content 002 allowed.
+  contain a glyph, an elided project name and, where room remains, a dimmed elided git branch,
+  never the session name or the five-column content 002 allowed (2026-11-06).
 - **Sample Record** / `state.tsv` (001, extended by 002's `#counts` line, unchanged by this
   feature): still read by `preview.sh` (via `read_cache`) for the selected pane's `changed_at`,
   never written by it — `preview.sh` gains a reader relationship to this file it did not have

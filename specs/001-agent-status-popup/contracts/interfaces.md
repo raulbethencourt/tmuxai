@@ -24,6 +24,7 @@ re-run on every refresh tick, so it must be fast and must never block.
 - Output: zero or more lines, one per agent instance, tab separated, with the pane reference as the first field so it can serve as the identity column for cursor tracking.
 - Field order: pane reference, state, agent, session, window, pane, title, path.
 - Row order: grouped by session (sorted lexically), then by window index and pane index within a session (both sorted numerically) — so a session's panes stay adjacent and the same set of rows always comes out in the same order regardless of the order tmux's own pane listing returned them in (FR-014).
+  **SUPERSEDED in part** (owner decision, 2026-11-06, `specs/003-three-pane-layout/spec.md` FR-003 as amended 2026-11-06): rows are now ordered by project name, then git branch, then window and pane numerically, and are no longer grouped by session. The session name is no longer shown in any row. The input-order-independence guarantee above still holds.
 - Empty output is valid and means no agents are running. The caller, not this script, renders the message FR-006 requires.
 - Exit status is zero even when the inventory is empty. It is non-zero only when the inventory could not be gathered at all.
 - Side effects: reads the tmux pane listing, captures content from detected agent panes only, and rewrites the cache file. It reads no process table and sends nothing to any pane (FR-015).

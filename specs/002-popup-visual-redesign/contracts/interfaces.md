@@ -34,6 +34,7 @@ to any pane. What changes:
 - **Row order**: unchanged — grouped by session, ordered by window and pane within a session —
   except that a Spacer Row now sits immediately before the first row of every session after the
   first, which is where FR-008's grouping actually lives in the output.
+  **SUPERSEDED** (owner decision, 2026-11-06, `specs/003-three-pane-layout/spec.md` FR-003 as amended 2026-11-06): the Spacer Row is gone (see 003's section 3, `group_rows`), and rows are no longer grouped by session. They are ordered by project name, then git branch, then window and pane numerically, and the session name is no longer shown in any row.
 
 ## 2. The popup — `scripts/popup.sh`
 
