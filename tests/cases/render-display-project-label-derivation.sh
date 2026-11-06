@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
-# RED test: render_display appends a dimmed project label (eighth row field).
+# RED test: render_display shows the PROJECT as the row's main label.
 # Derivation: git repository root name containing the path; else the last
-# component of the path (trailing slash tolerated); empty path = no label;
-# label omitted when equal to the session name. Asserted through
-# render_display only. Uses a throwaway git repo and a throwaway plain dir
-# (both removed on exit, even on failure). Never touches tmux or fzf.
+# component of the path (trailing slash tolerated). The session name is never
+# shown, even when it equals the project name; an empty path yields a
+# glyph-only row. Asserted through render_display only. Uses a throwaway git
+# repo and a throwaway plain dir (both removed on exit, even on failure).
+# Never touches tmux or fzf.
+#
+# 2026-11 (owner-approved edit, sidebar row format change): previously the
+# project was a dimmed label AFTER the session name and omitted when equal to
+# it. Now it replaces the session name. The derivation rules (repo root from
+# a subdirectory, own name outside git, trailing slash, no full path or title
+# in the row) are unchanged; the repo lives on an explicit branch so the
+# (dimmed) branch text that now follows the project cannot be mistaken for it.
 
 _pld_strip() {
     local esc
@@ -20,11 +28,9 @@ _pld_vis() {
     _pld_strip "$(printf '%s' "$out" | awk -F'\t' '{print $2}')"
 }
 
-# _pld_has TEXT WORD — yes when WORD occurs in TEXT after the session name.
-_pld_after_session_has() {
-    local text="$1" session="$2" word="$3" rest
-    rest="${text#*"$session"}"
-    case "$rest" in *"$word"*) printf 'yes' ;; *) printf 'no' ;; esac
+# _pld_has TEXT WORD — yes when WORD occurs in TEXT.
+_pld_has() {
+    case "$1" in *"$2"*) printf 'yes' ;; *) printf 'no' ;; esac
 }
 
 expected() {
@@ -33,51 +39,59 @@ expected() {
     printf 'git_subdir_name_not_used\t%s\n' no
     printf 'plain_dir_basename\t%s\n' yes
     printf 'plain_dir_trailing_slash\t%s\n' yes
-    printf 'empty_path_no_label\t%s\n' yes
-    printf 'label_equal_session_omitted_git\t%s\n' 1
-    printf 'label_equal_session_omitted_plain\t%s\n' 1
+    printf 'session_not_shown_git\t%s\n' no
+    printf 'session_not_shown_plain\t%s\n' no
+    printf 'empty_path_glyph_only\t%s\n' yes
+    printf 'project_equal_session_shown_once_git\t%s\n' 1
+    printf 'project_equal_session_shown_once_plain\t%s\n' 1
     printf 'full_path_not_shown\t%s\n' yes
     printf 'title_not_shown\t%s\n' yes
 }
 
 actual() {
     unset NO_COLOR
-    local repo plain out
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    local repo plain out glyph
     _pld_tmp=$(mktemp -d) || return 1
     trap 'rm -rf "$_pld_tmp"' EXIT
     local tmp=$_pld_tmp
     repo="$tmp/gitproj-label"
     plain="$tmp/plainproj-label"
-    mkdir -p "$repo/src/deep/er" "$plain/sub"
-    GIT_CONFIG_GLOBAL=/dev/null git init -q "$repo" >/dev/null 2>&1
+    mkdir -p "$repo/src/zq-leafdir" "$plain/sub"
+    git init -q -b trunk-x "$repo" >/dev/null 2>&1
+    glyph=$(_tmuxai_status_glyph_plain working)
 
-    out=$(_pld_vis sess-one "$repo/src/deep/er")
-    printf 'git_root_from_subdir\t%s\n' "$(_pld_after_session_has "$out" sess-one gitproj-label)"
+    out=$(_pld_vis sess-one "$repo/src/zq-leafdir")
+    printf 'git_root_from_subdir\t%s\n' "$(_pld_has "$out" gitproj-label)"
     out=$(_pld_vis sess-one "$repo")
-    printf 'git_root_from_root\t%s\n' "$(_pld_after_session_has "$out" sess-one gitproj-label)"
-    out=$(_pld_vis sess-one "$repo/src/deep/er")
-    printf 'git_subdir_name_not_used\t%s\n' "$(_pld_after_session_has "$out" sess-one er)"
+    printf 'git_root_from_root\t%s\n' "$(_pld_has "$out" gitproj-label)"
+    out=$(_pld_vis sess-one "$repo/src/zq-leafdir")
+    printf 'git_subdir_name_not_used\t%s\n' "$(_pld_has "$out" zq-leafdir)"
 
     out=$(_pld_vis sess-one "$plain")
-    printf 'plain_dir_basename\t%s\n' "$(_pld_after_session_has "$out" sess-one plainproj-label)"
+    printf 'plain_dir_basename\t%s\n' "$(_pld_has "$out" plainproj-label)"
     out=$(_pld_vis sess-one "$plain/")
-    printf 'plain_dir_trailing_slash\t%s\n' "$(_pld_after_session_has "$out" sess-one plainproj-label)"
+    printf 'plain_dir_trailing_slash\t%s\n' "$(_pld_has "$out" plainproj-label)"
+
+    out=$(_pld_vis sess-one "$repo")
+    printf 'session_not_shown_git\t%s\n' "$(_pld_has "$out" sess-one)"
+    out=$(_pld_vis sess-one "$plain")
+    printf 'session_not_shown_plain\t%s\n' "$(_pld_has "$out" sess-one)"
 
     out=$(_pld_vis sess-one "")
-    if [ "$(printf '%s' "$out" | sed 's/[[:space:]]*$//')" = "$(printf '%s' "$out" | sed 's/[[:space:]]*$//' | cut -c1-$((2 + 8)))" ] \
-        && [ "$(printf '%s' "$out" | sed 's/[[:space:]]*$//' | wc -m)" -eq 10 ]; then
-        printf 'empty_path_no_label\t%s\n' yes
+    if [ "$(printf '%s' "$out" | sed 's/[[:space:]]*$//')" = "$glyph" ]; then
+        printf 'empty_path_glyph_only\t%s\n' yes
     else
-        printf 'empty_path_no_label\t%s\n' no
+        printf 'empty_path_glyph_only\t%s\n' "no ($out)"
     fi
 
-    # Label equal to the session name: the name appears exactly once.
+    # Project equal to the session name: still shown, exactly once.
     out=$(_pld_vis gitproj-label "$repo/src")
-    printf 'label_equal_session_omitted_git\t%s\n' "$(printf '%s' "$out" | grep -o 'gitproj-label' | wc -l)"
+    printf 'project_equal_session_shown_once_git\t%s\n' "$(printf '%s' "$out" | grep -o 'gitproj-label' | wc -l)"
     out=$(_pld_vis plainproj-label "$plain")
-    printf 'label_equal_session_omitted_plain\t%s\n' "$(printf '%s' "$out" | grep -o 'plainproj-label' | wc -l)"
+    printf 'project_equal_session_shown_once_plain\t%s\n' "$(printf '%s' "$out" | grep -o 'plainproj-label' | wc -l)"
 
-    out=$(_pld_vis sess-one "$repo/src/deep/er")
-    case "$out" in *"$tmp"* | */src/deep*) printf 'full_path_not_shown\tno\n' ;; *) printf 'full_path_not_shown\tyes\n' ;; esac
+    out=$(_pld_vis sess-one "$repo/src/zq-leafdir")
+    case "$out" in *"$tmp"* | */src/*) printf 'full_path_not_shown\tno\n' ;; *) printf 'full_path_not_shown\tyes\n' ;; esac
     case "$out" in *"some title"*) printf 'title_not_shown\tno\n' ;; *) printf 'title_not_shown\tyes\n' ;; esac
 }

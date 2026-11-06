@@ -39,20 +39,29 @@
 # paths, no real project or client names. Invokes no tmux, per
 # specs/001-agent-status-popup/research.md R10.
 
-_row_alpha_w1_p1=$'%3\tworking\tclaude\talpha\t1:main\t1\ttask one\t/work/alpha'
-_row_alpha_w1_p2=$'%6\tworking\tclaude\talpha\t1:main\t2\ttask two\t/work/alpha'
-_row_alpha_w2_p1=$'%2\tdone\tclaude\talpha\t2:work\t1\ttask three\t/work/alpha'
-_row_bravo_w1_p1=$'%1\twaiting\tpi\tbravo\t1:main\t1\ttask four\t/work/bravo'
-_row_bravo_w1_p2=$'%4\tdone\tpi\tbravo\t1:main\t2\ttask five\t/work/bravo'
-_row_charlie_w1_p1=$'%5\tworking\topencode\tcharlie\t1:main\t1\ttask six\t/work/charlie'
+# 2026-11 (owner-approved edit, sidebar row format change): rows now sort by
+# PROJECT (the last component of the path; these paths are not in a git
+# repository, so there is no branch), then branch, then window, then pane. The
+# tmux session name no longer takes part, so the session names below are
+# deliberately in the OPPOSITE order of the project names (and one project
+# spans two sessions): a sort that still keys on the session, or that groups
+# by it, produces a different sequence. The rows' shape is unchanged.
+_row_alpha_w1_p1=$'%3\tworking\tclaude\tzulu\t1:main\t1\ttask one\t/work/alpha'
+_row_alpha_w1_p2=$'%6\tworking\tclaude\tzulu\t1:main\t2\ttask two\t/work/alpha'
+_row_alpha_w2_p1=$'%2\tdone\tclaude\tzulu\t2:work\t1\ttask three\t/work/alpha'
+_row_alpha_w3_p1=$'%7\tdone\tclaude\tmike\t3:other\t1\ttask seven\t/work/alpha'
+_row_bravo_w1_p1=$'%1\twaiting\tpi\tyankee\t1:main\t1\ttask four\t/work/bravo'
+_row_bravo_w1_p2=$'%4\tdone\tpi\tyankee\t1:main\t2\ttask five\t/work/bravo'
+_row_charlie_w1_p1=$'%5\tworking\topencode\txray\t1:main\t1\ttask six\t/work/charlie'
 
-# The one sensible reading of these six rows: alpha's panes together
-# (window 1 before window 2, pane 1 before pane 2 within window 1), then
-# bravo's panes together, then charlie's — never interleaved.
+# The one sensible reading of these seven rows: project alpha's panes together
+# (window 1 before 2 before 3, pane 1 before pane 2 within window 1, whatever
+# their session), then bravo's, then charlie's — never interleaved.
 _canonical=$(printf '%s\n' \
     "$_row_alpha_w1_p1" \
     "$_row_alpha_w1_p2" \
     "$_row_alpha_w2_p1" \
+    "$_row_alpha_w3_p1" \
     "$_row_bravo_w1_p1" \
     "$_row_bravo_w1_p2" \
     "$_row_charlie_w1_p1")
@@ -61,6 +70,7 @@ _canonical=$(printf '%s\n' \
 # scrambled orders — standing in for "whatever order tmux happened to
 # return panes in" on two different ticks.
 _arrival_order_1=$(printf '%s\n' \
+    "$_row_alpha_w3_p1" \
     "$_row_bravo_w1_p2" \
     "$_row_alpha_w2_p1" \
     "$_row_charlie_w1_p1" \
@@ -74,7 +84,8 @@ _arrival_order_2=$(printf '%s\n' \
     "$_row_bravo_w1_p1" \
     "$_row_alpha_w2_p1" \
     "$_row_alpha_w1_p1" \
-    "$_row_bravo_w1_p2")
+    "$_row_bravo_w1_p2" \
+    "$_row_alpha_w3_p1")
 
 expected() {
     printf 'order1_matches_canonical\t%s\n' 'yes'

@@ -4,10 +4,18 @@
 # closed, no severed escapes, exact visible width), NO_COLOR emits no
 # escapes yet still shows the label, hostile path text (escape bytes) never
 # reaches the output raw. Asserts properties, not exact escape bytes.
+#
+# 2026-11 (owner-approved edit, sidebar row format change): the project is now
+# the row's MAIN label, so it is plain text, no longer wrapped by the dim
+# escape (only the git branch is dimmed, covered by
+# render-display-project-branch-row.sh); these paths are not in a git repo, so
+# the only escapes left in the row are the glyph's. The session name is no
+# longer displayed at all. Two-field shape, pane_ref, closed styling, severed
+# escapes, exact widths, NO_COLOR and hostile-path checks are unchanged.
 
 _plc_esc=$(printf '\033')
 _plc_strip() { printf '%s' "$1" | sed "s/${_plc_esc}\[[0-9;]*m//g"; }
-_plc_row() { printf '%%77\tworking\tclaude\tsess\t3:win\t2\ta title\t%s\n' "$1"; }
+_plc_row() { printf '%%77\tworking\tclaude\tsessionxyz\t3:win\t2\ta title\t%s\n' "$1"; }
 _plc_closed() {
     local codes code open=0
     codes=$(printf '%s' "$1" | grep -oE "${_plc_esc}\[[0-9;]*m")
@@ -23,7 +31,8 @@ expected() {
     printf 'field_count\t%s\n' 2
     printf 'pane_ref\t%s\n' '%77'
     printf 'label_visible\t%s\n' yes
-    printf 'label_wrapped_by_sgr_and_reset\t%s\n' yes
+    printf 'label_plain_not_dimmed\t%s\n' yes
+    printf 'session_absent\t%s\n' yes
     printf 'styling_closed\t%s\n' yes
     printf 'no_severed_escape\t%s\n' yes
     printf 'visible_width\t%s\n' 50
@@ -48,11 +57,15 @@ actual() {
     disp=$(printf '%s' "$line" | awk -F'\t' '{print $2}')
     stripped=$(_plc_strip "$disp")
     case "$stripped" in *lbl-project*) printf 'label_visible\tyes\n' ;; *) printf 'label_visible\tno\n' ;; esac
-    if printf '%s' "$disp" | grep -qE "${_plc_esc}\[[0-9;]+mlbl-project[ ]*${_plc_esc}\[0m"; then
-        printf 'label_wrapped_by_sgr_and_reset\tyes\n'
+    # Everything after the glyph's own styled prefix is the label text: it
+    # must be plain (no escape byte) and must not be the session name.
+    if [ "${disp#*"${_plc_esc}[0m"}" != "$disp" ] \
+        && ! printf '%s' "${disp#*"${_plc_esc}[0m"}" | grep -qF "$_plc_esc"; then
+        printf 'label_plain_not_dimmed\tyes\n'
     else
-        printf 'label_wrapped_by_sgr_and_reset\tno\n'
+        printf 'label_plain_not_dimmed\tno\n'
     fi
+    case "$stripped" in *sessionxyz*) printf 'session_absent\tno\n' ;; *) printf 'session_absent\tyes\n' ;; esac
     printf 'styling_closed\t%s\n' "$(_plc_closed "$disp")"
     if printf '%s' "$stripped" | grep -qF "$_plc_esc"; then printf 'no_severed_escape\tno\n'; else printf 'no_severed_escape\tyes\n'; fi
     printf 'visible_width\t%s\n' "${#stripped}"

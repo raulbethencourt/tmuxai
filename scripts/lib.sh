@@ -438,25 +438,46 @@ working_matched() {
 # per line, in the lister's eight tab-separated fields: pane_ref, state,
 # agent, session, window, pane, title, path (the same shape render_row
 # produces). Writes the same rows back out, every field byte-identical,
-# reordered into one fixed, repeatable sequence: grouped by session, then
-# ordered within a session by window and then by pane, so a session's panes
-# stay adjacent and read top to bottom the way the panes are laid out.
+# reordered into one fixed, repeatable sequence: by project, then branch,
+# then window, then pane, so a project's panes stay adjacent and read top to
+# bottom the way the panes are laid out whatever session they live in.
 # Feeding the same set of rows in a different input order produces
 # byte-identical output (tests/cases/stable-order.sh) — this function's
 # whole job is to make input order irrelevant to output order.
 #
-# session (field 4) sorts lexically, the only sensible reading of a
-# free-text name. window (field 5) carries tmux's "index:name" form
-# (scripts/list-agents.sh), and pane (field 6) is a bare index — both sort
-# NUMERICALLY on their leading integer, not lexically, because a
-# double-digit index ("10") must still sort after single-digit indices
-# ("2".."9") rather than before them the way a lexical "10" < "2"
+# Project and branch are not input fields: they are derived from the path
+# (field 8) by _tmuxai_project_branch_into, the same derivation render_display
+# shows, looked up once per distinct path per run. They sort lexically, the
+# only sensible reading of free text. window (field 5) carries tmux's
+# "index:name" form (scripts/list-agents.sh), and pane (field 6) is a bare
+# index — both sort NUMERICALLY on their leading integer, not lexically,
+# because a double-digit index ("10") must still sort after single-digit
+# indices ("2".."9") rather than before them the way a lexical "10" < "2"
 # comparison would place it. LC_ALL=C keeps the sort's notion of "lexical"
 # independent of whatever locale the caller's environment happens to set.
-# Delegates to the system `sort` rather than a hand-rolled comparison
-# (Simplicity First) — no tmux call, no other side effect.
+# The sort itself is the system `sort`, run over each row prefixed with its
+# project and branch keys, which are cut off again afterwards.
 order_rows() {
-    LC_ALL=C sort -t "$(printf '\t')" -k4,4 -k5,5n -k6,6n
+    local line rest i project branch path is_utf8=0
+    local -A project_cache=() branch_cache=()
+
+    _tmuxai_utf8_locale && is_utf8=1
+    while IFS= read -r line || [ -n "$line" ]; do
+        rest="$line"
+        for i in 1 2 3 4 5 6 7; do
+            case "$rest" in
+                *$'\t'*) rest="${rest#*$'\t'}" ;;
+                *) rest='' ;;
+            esac
+        done
+        path="${rest%%$'\t'*}"
+        if [ -z "${project_cache[p$path]+x}" ]; then
+            _tmuxai_project_branch_into project branch "$path" "$is_utf8"
+            project_cache[p$path]="$project"
+            branch_cache[p$path]="$branch"
+        fi
+        printf '%s\t%s\t%s\n' "${project_cache[p$path]}" "${branch_cache[p$path]}" "$line"
+    done | LC_ALL=C sort -t $'\t' -k1,1 -k2,2 -k7,7n -k8,8n | cut -f3-
 }
 
 # group_rows — REMOVED (UI defect fix, owner direction, 2026-09-23;
@@ -1094,33 +1115,58 @@ _tmuxai_fit_width() {
     fi
 }
 
-# _tmuxai_project_label_into OUT PATH IS_UTF8 — sets OUT to the sanitised name
-# of the git repository root containing PATH, else PATH's own last component;
-# empty for no label. PATH must be absolute (else empty: git -C would resolve
-# it against the caller's cwd). Quiet on failure: an unreadable or
-# ownership-refused repository falls back to the directory's own name. Git
-# runs hardened like preview.sh's _tmuxai_git_filter_scope_root (no fsmonitor,
-# no hooks) with inherited GIT_DIR/GIT_WORK_TREE/GIT_COMMON_DIR removed in the
-# substitution's subshell (no extra fork). The root name can contain control
-# bytes (symlink target, repository config), so the label itself is sanitised.
-# git runs under timeout (0.5 s, SIGKILL 0.1 s later): a FIFO planted as
-# .git/HEAD or .git/config blocks git forever, and the lister runs before fzf
-# and on every 1 s reload. No separate -d test either, which could hang on a
-# dead mount: git -C on a missing dir fails and falls back the same way.
-# Without timeout(1) the lookup is skipped (own-name fallback, never a hang).
-_tmuxai_project_label_into() {
-    local -n _tmuxai_pl_out="$1"
-    local dir="$2" root=''
-    _tmuxai_pl_out=''
-    case "$dir" in /*) ;; *) return 0 ;; esac
-    while [ "${#dir}" -gt 1 ] && [ "${dir%/}" != "$dir" ]; do dir="${dir%/}"; done
+# _tmuxai_project_branch_into PROJECT_OUT BRANCH_OUT PATH IS_UTF8 — sets
+# PROJECT_OUT to the sanitised name of the git repository root containing PATH,
+# else PATH's own last component, and BRANCH_OUT to the sanitised current
+# branch (a 7-character commit hash on a detached HEAD); either is empty when
+# there is nothing to show (BRANCH_OUT is empty outside git and on an unborn
+# branch). PATH must be absolute (else both empty: git -C would resolve it
+# against the caller's cwd). Quiet on failure: an unreadable or
+# ownership-refused repository falls back to the directory's own name. One git
+# invocation yields the root, the HEAD commit and the abbreviated ref; it runs
+# hardened like preview.sh's _tmuxai_git_filter_scope_root (no fsmonitor, no
+# hooks) with inherited GIT_DIR/GIT_WORK_TREE/GIT_COMMON_DIR removed in the
+# substitution's subshell (no extra fork). The root name and the branch can
+# contain control bytes (symlink target, repository config, ref names), so
+# both are sanitised. git runs under timeout (0.5 s, SIGKILL 0.1 s later): a
+# FIFO planted as .git/HEAD or .git/config blocks git forever, and the lister
+# runs before fzf and on every 1 s reload. No separate -d test either, which
+# could hang on a dead mount: git -C on a missing dir fails and falls back the
+# same way. git's stdin is /dev/null: the caller's stdin is the stream of
+# remaining rows, which a hostile include.path=/dev/stdin would swallow.
+# Without timeout(1) the lookup is skipped (own-name fallback, never
+# a hang). git exits non-zero on an unborn branch yet still prints the root, so
+# its status is ignored and the three output lines are validated instead.
+_tmuxai_project_branch_into() {
+    local -n _tmuxai_pb_proj="$1" _tmuxai_pb_branch="$2"
+    local _tmuxai_pb_dir="$3" _tmuxai_pb_out _tmuxai_pb_b=''
+    local _tmuxai_pb_root='' _tmuxai_pb_sha='' _tmuxai_pb_ref=''
+    _tmuxai_pb_proj=''
+    _tmuxai_pb_branch=''
+    case "$_tmuxai_pb_dir" in /*) ;; *) return 0 ;; esac
+    while [ "${#_tmuxai_pb_dir}" -gt 1 ] && [ "${_tmuxai_pb_dir%/}" != "$_tmuxai_pb_dir" ]; do
+        _tmuxai_pb_dir="${_tmuxai_pb_dir%/}"
+    done
     if command -v timeout >/dev/null 2>&1; then
-        root=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+        _tmuxai_pb_out=$(unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
             timeout -k 0.1 0.5 git -c core.fsmonitor= -c core.hooksPath=/dev/null \
-                -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=''
+                -C "$_tmuxai_pb_dir" rev-parse --show-toplevel HEAD --abbrev-ref HEAD 2>/dev/null </dev/null) || true
+        { IFS= read -r _tmuxai_pb_root; IFS= read -r _tmuxai_pb_sha; IFS= read -r _tmuxai_pb_ref; } \
+            <<<"$_tmuxai_pb_out"
     fi
-    [ -n "$root" ] || root="$dir"
-    _tmuxai_sanitize_field_into _tmuxai_pl_out "${root##*/}" "$3"
+    if [ -n "$_tmuxai_pb_root" ]; then
+        case "$_tmuxai_pb_sha" in
+            *[!0-9a-f]* | '') ;;
+            *)
+                _tmuxai_pb_b="$_tmuxai_pb_ref"
+                [ "$_tmuxai_pb_ref" != HEAD ] || _tmuxai_pb_b="${_tmuxai_pb_sha:0:7}"
+                ;;
+        esac
+    else
+        _tmuxai_pb_root="$_tmuxai_pb_dir"
+    fi
+    _tmuxai_sanitize_field_into _tmuxai_pb_proj "${_tmuxai_pb_root##*/}" "$4"
+    _tmuxai_sanitize_field_into _tmuxai_pb_branch "$_tmuxai_pb_b" "$4"
 }
 
 # render_display — T010 (tasks.md), contracts/interfaces.md section 3,
@@ -1143,22 +1189,24 @@ _tmuxai_project_label_into() {
 #
 # FR-003 narrows this function's own contract (research.md R6, superseding
 # 002's Column Priority Order entity outright): a list row's display is now
-# the status glyph, the session name and, in whatever room is left, a dimmed
-# project label derived from the working directory
-# (_tmuxai_project_label_into, above) — never the title, the pane index or
-# the window name, which are not read for display at all any more, so the
-# four-candidate column-priority assembly 002 built here, and the
+# the status glyph, the project name (git root, else the folder's own name,
+# from the working directory) and, in whatever room is left, the git branch
+# dimmed (_tmuxai_project_branch_into, above) — never the title, the session,
+# the pane index or the window name, which are not read for display at all
+# any more, so the four-candidate column-priority assembly 002 built here, and the
 # reserved-budget split it once made between title and path, are both gone.
 # What replaces it (FR-004/FR-005): the glyph is reserved first, exactly
 # cell_width(glyph) + 1 cells for the glyph itself plus one separating
-# space, and the session name is fitted into whatever remains with
+# space, and the project name is fitted into whatever remains with
 # elide_end, down to and including nothing, so the glyph is never dropped
-# regardless of how narrow WIDTH becomes.
+# regardless of how narrow WIDTH becomes. The branch has no priority: it gets
+# only what is left after the project and a separating space, elided at its
+# end, or dropped when that is too little.
 #
 # Fitting to WIDTH happens on PLAIN text, before any styling is applied,
 # never on the ANSI-wrapped string: the glyph's bare form
 # (_tmuxai_status_glyph_plain, no escape bytes at all) and the elided
-# session name are assembled as plain text, padded or hard-truncated to
+# project name are assembled as plain text, padded or hard-truncated to
 # WIDTH with _tmuxai_fit_width as a final safety net, and only then is the
 # glyph's own SGR wrapping (status_render) spliced back onto the front of
 # the already-fitted text — it always lands intact at the front because the
@@ -1174,10 +1222,11 @@ _tmuxai_project_label_into() {
 # ordering when touching this function again: styling earlier, or stripping
 # escapes back out to measure/truncate, reintroduces exactly that defect.
 #
-# SESSION is free text originating outside this plugin's control (a tmux
-# session name), exactly like render_info's own free-text fields one call site over
-# (_tmuxai_sanitize_field, above) — sanitised immediately after extraction,
-# before elide_end/_tmuxai_fit_width ever see it. The input row itself is
+# The project and branch names are free text originating outside this
+# plugin's control (a directory name, a git ref), exactly like render_info's
+# own free-text fields one call site over (_tmuxai_sanitize_field, above) —
+# sanitised as soon as they are derived (_tmuxai_project_branch_into), before
+# elide_end/_tmuxai_fit_width ever see them. The input row itself is
 # reconstructed across as many physical lines as it takes before that
 # extraction happens (see the inline comment at the top of this function's
 # body for the measured detail; tests/cases/render-display-hostile-fields.sh,
@@ -1186,7 +1235,7 @@ _tmuxai_project_label_into() {
 # stop an embedded newline from fabricating a second, attacker-controlled
 # row. That direct-feed shape is exactly how this function's own tests
 # exercise it. The path is already sanitised upstream (list-agents.sh) and is
-# only passed to git; the label derived from it is sanitised here.
+# only passed to git; the names derived from it are sanitised here.
 #
 # CURRENT STATE (code review, 2026-09-23; collapsed from two superseded
 # passes that each got this wrong in a different way — the git history of
@@ -1212,9 +1261,9 @@ render_display() {
     local pane_ref state agent session window pane title path
     local _tmuxai_raw_line _tmuxai_row_buf _tmuxai_row_buf_no_tabs
     local _tmuxai_tab_count glyph_plain glyph_styled glen display
-    local reserved remaining session_elided plain
-    local label label_room label_elided label_pad swidth ellipsis ew is_utf8=0
-    local -A label_cache=()
+    local reserved remaining project_elided plain
+    local project branch branch_room branch_elided branch_pad ellipsis ew is_utf8=0
+    local -A project_cache=() branch_cache=()
 
     if _tmuxai_utf8_locale; then
         is_utf8=1
@@ -1282,17 +1331,17 @@ render_display() {
     # independent guarantee for any future direct caller, not only
     # scripts/list-agents.sh. Recommendation: keep it.
     #
-    # This does not, on its own, make the reconstructed SESSION field safe:
+    # This does not, on its own, make a reconstructed free-text field safe:
     # the embedded newline is still there, inside the reconstructed row's
     # own text, and still cannot be preserved as data by any `read`-based
     # split. That is what the field-level defence below has to cover for the
-    # escape-sequence half of this defect — SESSION and the path-derived
-    # project label are sanitised (_tmuxai_sanitize_field_into) before being
+    # escape-sequence half of this defect — the path-derived project and
+    # branch names are sanitised (_tmuxai_sanitize_field_into) before being
     # measured or shortened, mirroring what render_info does for its own
     # free-text fields. Reuses the file's existing sanitising helper; no
     # second stripping mechanism is added.
     _tmuxai_row_buf=''
-    while IFS= read -r _tmuxai_raw_line; do
+    while IFS= read -r _tmuxai_raw_line || [ -n "$_tmuxai_raw_line" ]; do
         if [ -z "$_tmuxai_row_buf" ]; then
             _tmuxai_row_buf="$_tmuxai_raw_line"
         else
@@ -1311,50 +1360,48 @@ render_display() {
             path <<<"${_tmuxai_raw_line//$'\t'/$'\x1f'}"
         [ -n "$pane_ref" ] || continue
 
-        _tmuxai_sanitize_field_into session "$session" "$is_utf8"
-
         glyph_plain=$(_tmuxai_status_glyph_plain "$state")
 
-        # Reserve the glyph and one separating space first; the session
+        # Reserve the glyph and one separating space first; the project
         # name gets whatever budget remains, elided down to nothing.
         reserved=$(($(cell_width "$glyph_plain") + 1))
         remaining=$((width - reserved))
         if [ "$remaining" -lt 0 ]; then
             remaining=0
         fi
-        session_elided=$(elide_end "$session" "$remaining")
 
-        plain=$(printf '%s %s' "$glyph_plain" "$session_elided")
+        project=''
+        branch=''
+        if [ -n "$path" ]; then
+            if [ -z "${project_cache[$path]+x}" ]; then
+                _tmuxai_project_branch_into project branch "$path" "$is_utf8"
+                project_cache[$path]="$project"
+                branch_cache[$path]="$branch"
+            fi
+            project="${project_cache[$path]}"
+            branch="${branch_cache[$path]}"
+        fi
+        project_elided=$(elide_end "$project" "$remaining")
+
+        plain=$(printf '%s %s' "$glyph_plain" "$project_elided")
         display=$(_tmuxai_fit_width "$plain" "$width")
 
         glyph_styled=$(status_render "$state")
         glen=$(cell_width "$glyph_plain")
 
-        # Project label, fitted on plain text before styling: shown only with
-        # room for the locale's ellipsis plus one character, so the row can
-        # never exceed WIDTH. Otherwise the row is the no-label row below.
-        label=''
-        if [ -n "$path" ]; then
-            if [ -z "${label_cache[$path]+x}" ]; then
-                _tmuxai_project_label_into label "$path" "$is_utf8"
-                label_cache[$path]="$label"
-            fi
-            label="${label_cache[$path]}"
-        fi
-        swidth=${#session_elided}
-        label_room=$((remaining - swidth - 1))
-        if [ -n "$label" ] && [ "$label" != "$session" ] \
-            && [ "$label_room" -ge $((ew + 1)) ]; then
-            label_elided="$label"
-            if [ "${#label}" -gt "$label_room" ]; then
-                label_elided="${label:0:label_room-ew}$ellipsis"
-            fi
-            label_pad=$((label_room - ${#label_elided}))
+        # Branch, fitted on plain text before styling: it only gets the room
+        # left after the project and a separating space, and is shown only
+        # with room for the locale's ellipsis plus one character, so the row
+        # can never exceed WIDTH. Otherwise the row is the project-only row.
+        branch_room=$((remaining - ${#project_elided} - 1))
+        if [ -n "$branch" ] && [ "$branch_room" -ge $((ew + 1)) ]; then
+            branch_elided=$(elide_end "$branch" "$branch_room")
+            branch_pad=$((branch_room - ${#branch_elided}))
             if [ -z "${NO_COLOR:-}" ]; then
-                label_elided=$'\033['"${_tmuxai_status_sgr[done]}m${label_elided}"$'\033[0m'
+                branch_elided=$'\033['"${_tmuxai_status_sgr[done]}m${branch_elided}"$'\033[0m'
             fi
             printf '%s\t%s%s %s%*s\n' "$pane_ref" "$glyph_styled" \
-                "${plain:glen}" "$label_elided" "$label_pad" ''
+                "${plain:glen}" "$branch_elided" "$branch_pad" ''
             continue
         fi
 

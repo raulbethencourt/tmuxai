@@ -74,6 +74,14 @@
 # oracle stays independent of any other function under test.
 #
 # Reads no file and never invokes tmux or fzf, per research.md R10.
+#
+# 2026-11 (owner-approved edit, sidebar row format change): the row now shows
+# the PROJECT (last component of the path, here a non-existent directory so
+# no git is involved) instead of the session name, which is no longer shown
+# at all. The multi-byte and embedded-space fixtures moved from the session
+# field to the path's last component; the exact-string, visible-width,
+# severed-escape, closed-styling and tolerant-WIDTH checks are unchanged. The
+# session names are now neutral values that must be absent from the display.
 
 # Row A: eight fields, session name contains a multi-byte character
 # (U+00E9, "é"), state "working" (status_render's SGR code 36 — an "open"
@@ -81,9 +89,9 @@
 # truncation into it). Title and path are deliberately unrelated text, kept
 # only to prove they never leak into the display field under the new
 # contract.
-_row_a=$'%60\tworking\tclaude\tcafé-relay\t1:agent\t1\t✳ export report\t/home/user/projects/alpha'
+_row_a=$'%60\tworking\tclaude\tsessione-a\t1:agent\t1\t✳ export report\t/home/user/projects/café-relay'
 # Row B: eight fields, session name contains a literal space.
-_row_b=$'%61\twaiting\tpi\tsession two\t2:zsh\t3\ttail -f app.log | ccze -A\t/home/user/projects/beta'
+_row_b=$'%61\twaiting\tpi\tsessione-b\t2:zsh\t3\ttail -f app.log | ccze -A\t/home/user/projects/project two'
 
 _input=$(printf '%s\n' "$_row_a" "$_row_b")
 
@@ -153,8 +161,10 @@ expected() {
     printf 'row_a_pane_ref\t%s\n' '%60'
     printf 'row_b_pane_ref\t%s\n' '%61'
 
-    printf 'row_a_display_has_session\t%s\n' 'yes'
-    printf 'row_b_display_has_session\t%s\n' 'yes'
+    printf 'row_a_display_has_project\t%s\n' 'yes'
+    printf 'row_b_display_has_project\t%s\n' 'yes'
+    printf 'row_a_display_has_session\t%s\n' 'no'
+    printf 'row_b_display_has_session\t%s\n' 'no'
     printf 'row_a_display_has_title\t%s\n' 'no'
     printf 'row_b_display_has_title\t%s\n' 'no'
 
@@ -200,11 +210,21 @@ actual() {
     printf 'row_b_pane_ref\t%s\n' "$(printf '%s' "$line_b" | awk -F'\t' '{print $1}')"
 
     if printf '%s' "$line_a" | awk -F'\t' '{print $2}' | grep -qF 'café-relay'; then
+        printf 'row_a_display_has_project\t%s\n' 'yes'
+    else
+        printf 'row_a_display_has_project\t%s\n' 'no'
+    fi
+    if printf '%s' "$line_b" | awk -F'\t' '{print $2}' | grep -qF 'project two'; then
+        printf 'row_b_display_has_project\t%s\n' 'yes'
+    else
+        printf 'row_b_display_has_project\t%s\n' 'no'
+    fi
+    if printf '%s' "$line_a" | awk -F'\t' '{print $2}' | grep -qF 'sessione-a'; then
         printf 'row_a_display_has_session\t%s\n' 'yes'
     else
         printf 'row_a_display_has_session\t%s\n' 'no'
     fi
-    if printf '%s' "$line_b" | awk -F'\t' '{print $2}' | grep -qF 'session two'; then
+    if printf '%s' "$line_b" | awk -F'\t' '{print $2}' | grep -qF 'sessione-b'; then
         printf 'row_b_display_has_session\t%s\n' 'yes'
     else
         printf 'row_b_display_has_session\t%s\n' 'no'
@@ -229,7 +249,8 @@ actual() {
     # Reservation formula (FR-004/FR-005): exactly cell_width(glyph) + 1
     # reserved for the glyph and its separating space; the session name
     # gets whatever remains, elided with elide_end. At WIDTH 8, row A's
-    # 10-character session name ("café-relay") cannot fit in the 6 cells
+    # 10-character project name ("café-relay", the last component of its
+    # path; the session name is no longer shown) cannot fit in the 6 cells
     # left after the glyph (1 cell) and its separator (1 cell), so it is
     # elided to its own leading 5 characters plus one ellipsis.
     out_reservation=$(printf '%s\n' "$_row_a" | render_display 8)

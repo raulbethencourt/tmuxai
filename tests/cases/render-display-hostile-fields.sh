@@ -108,7 +108,12 @@ _rdh_agent='claude'
 _rdh_window='3:relay'
 _rdh_pane='2'
 _rdh_title='sync worker queue'
-# 2026-11-03 (owner-authorised, FR-003 amendment): path is empty so no dimmed project label renders; this file tests only the hostile session field.
+# 2026-11 (owner-approved edit, sidebar row format change): the session name
+# is no longer displayed, so the hostile free text is now carried by the
+# path's last component, the field the row's main label (the project) is
+# derived from. The session field holds a fixed neutral value that must never
+# appear in the display. The paths do not exist (no git involved).
+_rdh_session_fixed='sessfixed-unseen'
 _rdh_path=''
 
 _rdh_width_generous=200
@@ -121,32 +126,45 @@ _esc=$(printf '\033')
 # for a pane_ref if it ever leaked into output column 1.
 _rdh_session_prefix_nl='outpost-newline'
 _rdh_pane_ref_marker='injected-paneref-followup-marker'
-_rdh_session_newline=$(printf '%s\n%s' "$_rdh_session_prefix_nl" "$_rdh_pane_ref_marker")
+_rdh_session_newline=$(printf '/srv/%s\n%s' "$_rdh_session_prefix_nl" "$_rdh_pane_ref_marker")
 
 # --- escape fixture: session name carrying a complete, well-formed
 # colour-opening escape sequence with no trailing reset, glued directly onto
 # ordinary text — the same shape tests/cases/render-info-hostile-fields.sh
 # uses for its own T036 fixtures.
-_rdh_session_coloured=$(printf 'beacon%s[31mALERTLONGERTEXT' "$_esc")
+_rdh_session_coloured=$(printf '/srv/beacon%s[31mALERTLONGERTEXT' "$_esc")
+# Same shape without the escape byte: the glyph-free remainder of the row has
+# the same number of library-generated SGR sequences (the dim branch/project
+# styling, if any), so the escape-byte count of the hostile row minus this one
+# is the number of escape bytes the hostile value smuggled through.
+_rdh_session_benign=$(printf '/srv/beacon[31mALERTLONGERTEXT')
 
 # --- tab fixture: session name carrying one embedded literal tab byte.
 _rdh_session_prefix_tab='harbor'
 _rdh_tab_marker='spoofedfield'
-_rdh_session_tab=$(printf '%s\t%s' "$_rdh_session_prefix_tab" "$_rdh_tab_marker")
+_rdh_session_tab=$(printf '/srv/%s\t%s' "$_rdh_session_prefix_tab" "$_rdh_tab_marker")
 
 # _rdh_row SESSION — the fixed eight-field input row (pane_ref, state, agent,
 # session, window, pane, title, path — the shape render_row/order_rows
 # already produce) with only SESSION varied.
 _rdh_row() {
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
-        "$_rdh_pane_ref" "$_rdh_state" "$_rdh_agent" "$1" "$_rdh_window" \
-        "$_rdh_pane" "$_rdh_title" "$_rdh_path"
+        "$_rdh_pane_ref" "$_rdh_state" "$_rdh_agent" "$_rdh_session_fixed" "$_rdh_window" \
+        "$_rdh_pane" "$_rdh_title" "$1"
 }
 
 # _rdh_render SESSION WIDTH — render_display's output for the fixed row
 # above, at WIDTH.
 _rdh_render() {
     printf '%s\n' "$(_rdh_row "$1")" | render_display "$2"
+}
+
+# 'yes' when the fixed session value does not appear anywhere in TEXT.
+_rdh_session_absent() {
+    case "$1" in
+        *"$_rdh_session_fixed"*) printf 'no' ;;
+        *) printf 'yes' ;;
+    esac
 }
 
 _rdh_line() {
@@ -224,12 +242,14 @@ expected() {
     printf 'newline_no_fabricated_line\t%s\n' 'yes'
     printf 'newline_pane_ref\t%s\n' "$_rdh_pane_ref"
     printf 'newline_visible_width\t%s\n' "$_rdh_width_generous"
+    printf 'newline_session_absent\t%s\n' 'yes'
 
     # Escape: no raw escape byte from the hostile session value survives,
     # the glyph's own legitimate styling is present and intact at the front
     # of the row, the real pane_ref passes through byte-identical, and the
     # row's visible width still equals the requested width.
     printf 'coloured_no_raw_escape\t%s\n' 'yes'
+    printf 'coloured_session_absent\t%s\n' 'yes'
     printf 'coloured_glyph_styling_present\t%s\n' 'yes'
     printf 'coloured_pane_ref\t%s\n' "$_rdh_pane_ref"
     printf 'coloured_visible_width\t%s\n' "$_rdh_width_generous"
@@ -238,6 +258,7 @@ expected() {
     printf 'tab_line_count\t%s\n' 1
     printf 'tab_field_count\t%s\n' 2
     printf 'tab_pane_ref\t%s\n' "$_rdh_pane_ref"
+    printf 'tab_session_absent\t%s\n' 'yes'
     printf 'tab_no_marker_leak\t%s\n' 'yes'
     printf 'tab_visible_width\t%s\n' "$_rdh_width_generous"
 }
@@ -263,6 +284,7 @@ actual() {
     printf 'newline_pane_ref\t%s\n' "$(printf '%s' "$line1_newline" | cut -f1)"
     printf 'newline_visible_width\t%s\n' \
         "$(_rdh_visible_width "$(printf '%s' "$line1_newline" | cut -f2)")"
+    printf 'newline_session_absent\t%s\n' "$(_rdh_session_absent "$line1_newline")"
 
     # --- escape --------------------------------------------------------------
     local out_coloured line1_coloured display_coloured field_value_portion
@@ -279,7 +301,19 @@ actual() {
     # matters since glyph_styled contains "[" from its SGR sequence.
     field_value_portion="${display_coloured#"$glyph_styled"}"
 
-    printf 'coloured_no_raw_escape\t%s\n' "$(_rdh_raw_no_escape "$field_value_portion")"
+    # The label may now legitimately carry this library's own dim styling, so
+    # "no raw escape" is checked as: the hostile row has exactly as many
+    # escape bytes as the same row built from the escape-free twin value.
+    local benign_display benign_portion
+    benign_display=$(_rdh_line "$(_rdh_render "$_rdh_session_benign" "$_rdh_width_generous")" 1 | cut -f2)
+    benign_portion="${benign_display#"$glyph_styled"}"
+    if [ "$(printf '%s' "$field_value_portion" | tr -cd "$_esc" | wc -c)" = \
+        "$(printf '%s' "$benign_portion" | tr -cd "$_esc" | wc -c)" ]; then
+        printf 'coloured_no_raw_escape\t%s\n' 'yes'
+    else
+        printf 'coloured_no_raw_escape\t%s\n' 'no'
+    fi
+    printf 'coloured_session_absent\t%s\n' "$(_rdh_session_absent "$display_coloured")"
     printf 'coloured_glyph_styling_present\t%s\n' \
         "$(_rdh_starts_with_glyph_styling "$display_coloured" "$glyph_styled")"
     printf 'coloured_pane_ref\t%s\n' "$(printf '%s' "$line1_coloured" | cut -f1)"
@@ -293,6 +327,7 @@ actual() {
     printf 'tab_line_count\t%s\n' "$(_rdh_line_count "$out_tab")"
     printf 'tab_field_count\t%s\n' "$(printf '%s' "$line1_tab" | awk -F'\t' '{print NF}')"
     printf 'tab_pane_ref\t%s\n' "$(printf '%s' "$line1_tab" | cut -f1)"
+    printf 'tab_session_absent\t%s\n' "$(_rdh_session_absent "$line1_tab")"
     printf 'tab_no_marker_leak\t%s\n' \
         "$(_rdh_marker_leads_no_line "$_rdh_tab_marker" "$out_tab")"
     printf 'tab_visible_width\t%s\n' \

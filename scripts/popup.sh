@@ -125,8 +125,8 @@ invoking_client=$(tmux display-message -p '#{client_name}')
 # 80x15 is chosen from what is actually displayed, now that FR-003 narrows
 # the list to two fields and FR-001 fixes the split around it (research.md
 # R9 — this is a documentation fix, not a behavioural change; the floor
-# itself is unchanged): the list carries only a status glyph and a
-# (possibly elided) session name (render_display, contracts/interfaces.md
+# itself is unchanged): the list carries only a status glyph, a
+# (possibly elided) project name and a git branch (render_display, contracts/interfaces.md
 # section 3), needing meaningfully less width than the old five-column row
 # did, and the region to its right holds the information area's own short,
 # single-line fields (name; session/window/pane; path; title; state and

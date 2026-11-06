@@ -70,6 +70,14 @@
 # nothing in this tree can still produce a row shaped like that, so there
 # is nothing left for a Part B here to pin.
 #
+# 2026-11 (owner-approved edit, sidebar row format change): the elided text is
+# now the PROJECT (the path's last component; the path here does not exist, so
+# no git is involved), not the session name, which must be absent at every
+# width. The needles' variable names keep their historical *_session_* names
+# for the project; "real_session" is the tmux session field. The elision
+# mechanism, the glyph-alone minimum width and the "no window:pane, title or
+# full path" guards are unchanged.
+#
 # Rows are built inline with neutral, synthetic session/title/path values
 # — no real project or client names. Reads no file and never invokes tmux
 # or fzf, per research.md R10.
@@ -81,13 +89,14 @@
 # substrings of one another (e.g. the path deliberately does NOT contain
 # the session name), so a grep -F search for one field's value can never
 # be satisfied by a different field's text appearing in the output.
-_pri_session='projgamma'
-_pri_session_head='proj'
+_pri_session='sessunrelated'
+_pri_project='projgamma'
+_pri_project_head='proj'
 _pri_window='4:editor'
 _pri_pane='9'
 _pri_winpane_token="${_pri_window}:${_pri_pane}"
 _pri_title='refactor pipeline module'
-_pri_path='/srv/apps/backend-worker/instance-9'
+_pri_path='/srv/apps/projgamma'
 _pri_state='working'
 
 _pri_row=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
@@ -100,8 +109,9 @@ _pri_display_for() {
     printf '%s\n' "$_pri_row" | render_display "$1" | cut -f2
 }
 
-_pri_has_session_full() { _pri_display_for "$1" | grep -qF -- "$_pri_session"; }
-_pri_has_session_head() { _pri_display_for "$1" | grep -qF -- "$_pri_session_head"; }
+_pri_has_session_full() { _pri_display_for "$1" | grep -qF -- "$_pri_project"; }
+_pri_has_session_head() { _pri_display_for "$1" | grep -qF -- "$_pri_project_head"; }
+_pri_has_real_session() { _pri_display_for "$1" | grep -qF -- "$_pri_session"; }
 _pri_has_winpane()      { _pri_display_for "$1" | grep -qF -- "$_pri_winpane_token"; }
 _pri_has_title()        { _pri_display_for "$1" | grep -qF -- "$_pri_title"; }
 _pri_has_path()          { _pri_display_for "$1" | grep -qF -- "$_pri_path"; }
@@ -135,7 +145,7 @@ _pri_search_min_true() {
 # that the session name is certainly present in full, without assuming
 # the exact layout.
 _pri_glyph_plain=$(_tmuxai_status_glyph_plain "$_pri_state")
-_pri_hi=$(($(cell_width "$_pri_glyph_plain") + $(cell_width "$_pri_session") + 20))
+_pri_hi=$(($(cell_width "$_pri_glyph_plain") + $(cell_width "$_pri_project") + 20))
 _pri_lo=1
 
 _pri_t_full=$(_pri_search_min_true _pri_has_session_full "$_pri_lo" "$_pri_hi")
@@ -164,6 +174,7 @@ expected() {
     # none of the fields the prior contract once assembled (window:pane,
     # title, path) are ever present.
     printf 'generous_has_session_full\t%s\n' 'yes'
+    printf 'generous_has_real_session\t%s\n' 'no'
     printf 'generous_has_winpane\t%s\n' 'no'
     printf 'generous_has_title\t%s\n' 'no'
     printf 'generous_has_path\t%s\n' 'no'
@@ -174,6 +185,7 @@ expected() {
     # window:pane, title or path.
     printf 'elided_has_session_full\t%s\n' 'no'
     printf 'elided_has_session_head\t%s\n' 'yes'
+    printf 'elided_has_real_session\t%s\n' 'no'
     printf 'elided_has_winpane\t%s\n' 'no'
     printf 'elided_has_title\t%s\n' 'no'
     printf 'elided_has_path\t%s\n' 'no'
@@ -201,6 +213,11 @@ actual() {
     else
         printf 'generous_has_session_full\t%s\n' 'no'
     fi
+    if _pri_has_real_session "$_pri_width_generous"; then
+        printf 'generous_has_real_session\t%s\n' 'yes'
+    else
+        printf 'generous_has_real_session\t%s\n' 'no'
+    fi
     if _pri_has_winpane "$_pri_width_generous"; then
         printf 'generous_has_winpane\t%s\n' 'yes'
     else
@@ -226,6 +243,11 @@ actual() {
         printf 'elided_has_session_head\t%s\n' 'yes'
     else
         printf 'elided_has_session_head\t%s\n' 'no'
+    fi
+    if _pri_has_real_session "$_pri_width_elided"; then
+        printf 'elided_has_real_session\t%s\n' 'yes'
+    else
+        printf 'elided_has_real_session\t%s\n' 'no'
     fi
     if _pri_has_winpane "$_pri_width_elided"; then
         printf 'elided_has_winpane\t%s\n' 'yes'
