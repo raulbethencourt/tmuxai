@@ -88,12 +88,13 @@ section 3, below, for why. What is no longer true of this file:
 
 Everything in 001's section 4 and 002's section 2 holds except the two items below:
 
-- **`--preview-window right,80%`, added.** Previously fzf's own default (`right`, `50%`) was
+- **`--preview-window right,75%`, added.** Previously fzf's own default (`right`, `50%`) was
   used deliberately (002's research.md R4), because nothing fixed a ratio. This feature's spec
-  does (FR-001, "roughly 20%"/"roughly 80%"), so the condition that justified the default no
-  longer holds; research.md R9 records the reversal. The split was itself originally fixed at
-  30%/70%; the owner's later, explicit request widened the preview by ten more points, to
-  20%/80% (research.md R12).
+  does (FR-001, "roughly 25%"/"roughly 75%" as amended 2026-11-06), so the condition that
+  justified the default no longer holds; research.md R9 records the reversal. The split was
+  itself originally fixed at 30%/70%; the owner's later, explicit request widened the preview by
+  ten more points, to 20%/80% (research.md R12), and the owner's 2026-11-06 request narrowed it
+  by five, to 25%/75%.
 - **The pre-fzf first-frame width seed, recomputed and recalibrated, then rewritten again to call
   `list_column_width` directly** (superseding this bullet's own earlier `_tmuxai_initial_popup_cols
   * 20 / 100 - overhead` description, code review, 2026-09-24). `_tmuxai_initial_list_width` no
@@ -102,11 +103,15 @@ Everything in 001's section 4 and 002's section 2 holds except the two items bel
   popup's own width percentage, minus 2 columns for tmux's own native popup border, minus 2 columns
   per unit of the owner's `--margin` and per unit of `--padding`), then predicts what
   `$FZF_PREVIEW_COLUMNS` will report once fzf has actually started —
-  `_tmuxai_predicted_preview_cols`, 80% of `_tmuxai_initial_popup_cols` rounded down, minus 4 for
-  the preview window's own default border and padding, MEASURED to match fzf's real report at every
-  popup width checked (research.md, a dozen widths from 77 through 266 columns) — and hands both
-  figures to `list_column_width` (`scripts/lib.sh`, section 3, below), the same pure function the
-  `every(1)` reload already calls. This replaces a separate, duplicate percent-of-popup calculation
+  `_tmuxai_predicted_preview_cols`, 75% of `_tmuxai_initial_popup_cols` rounded down, minus 4 for
+  the preview window's own default border and padding, and hands both figures to
+  `list_column_width` (`scripts/lib.sh`, section 3, below), the same pure function the `every(1)`
+  reload already calls. The prediction was MEASURED to match fzf's real report at 80% at every popup
+  width checked (research.md, a dozen widths from 77 through 266 columns). Re-verified at 75% on
+  2026-11-06 with fzf 0.74.2 (margin 1, padding 0, borderless right preview at 75%, 224 pane widths
+  from 77 through 300 columns): `$FZF_PREVIEW_COLUMNS` equalled `floor($FZF_COLUMNS * 75 / 100) - 4`
+  in every case, including multiples of 4; the overhead of 4 is independent of the percentage.
+  This replaces a separate, duplicate percent-of-popup calculation
   this bullet previously described: MEASURED, that duplicate formula's floored division and
   `list_column_width`'s own subtraction-based arithmetic disagreed by exactly one column whenever
   the popup's column count was a multiple of five, padding the very first frame one column too wide

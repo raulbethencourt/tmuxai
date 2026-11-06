@@ -17,11 +17,12 @@ need to be concrete enough to implement and test.
 
 ## Layout Region
 
-One of the three fixed areas the popup is divided into, per FR-001: the list (roughly 20% of the
+One of the three fixed areas the popup is divided into, per FR-001: the list (roughly 25% of the
 popup's width, narrowed from the originally-specified 30% as the necessary consequence of the
-owner's later, explicit request to widen the preview from 70% to 80% — research.md R12), the
+owner's later, explicit request to widen the preview from 70% to 80% — research.md R12 — and
+widened back to roughly 25% on 2026-11-06, when the owner narrowed the preview to 75%), the
 information area, and the preview filling the rest of that same region's height. Not a persistent structure — a description of how `popup.sh`'s `--preview-window
-right,80%` and `preview.sh`'s own internal `$FZF_PREVIEW_LINES`-derived split divide the screen.
+right,75%` and `preview.sh`'s own internal `$FZF_PREVIEW_LINES`-derived split divide the screen.
 
 **The information area's height is a clamped line count, not a flat percentage** (UI defect fix,
 owner-reported, 2026-09-23, `tasks.md` T030 — this entity is corrected directly to match, since
@@ -43,7 +44,7 @@ only visible on shorter terminals.
   `--preview-window` flag; the information-area/preview split within the preview region is
   enforced by `scripts/preview.sh` composing both into the one stream fzf's single preview slot
   displays (research.md's given premise: fzf offers no second preview region).
-- The list/preview-region width split (roughly 20%/80%) is an approximate target, not exact
+- The list/preview-region width split (roughly 25%/75%, per FR-001's 2026-11-06 amendment) is an approximate target, not exact
   arithmetic, per the spec's own Assumptions — small terminals and integer rounding make an exact
   split impossible in general, and no requirement asks for one. The information-area/preview
   height split is not a proportion at all any more (see above): it is a clamped line count, with

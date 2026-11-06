@@ -133,7 +133,7 @@ invoking_client=$(tmux display-message -p '#{client_name}')
 # duration; git branch and dirty status; pid and command) above the
 # preview body. 80 columns is the long-standing baseline width a terminal
 # is assumed to offer, comfortably enough for both regions at the fixed
-# 20/80 split. 15 rows covers the popup's own chrome (a top and bottom
+# 25/75 split. 15 rows covers the popup's own chrome (a top and bottom
 # border — tmux's own native border since the explicit --border below was
 # dropped, drawn around the popup exactly where fzf's own border used to
 # be — plus the query line) and still leaves room to see most of a realistic
@@ -270,17 +270,18 @@ _tmuxai_owner_fzf_padding=0
 # MEASURED directly, in the same throwaway isolated tmux server referenced
 # above, at the exact --preview-window/--margin/--padding values the fzf
 # invocation below requests (no --border; see that removal's own comment),
-# across a dozen popup column counts from 77 through 266 columns:
-# $FZF_PREVIEW_COLUMNS always comes back exactly 80% of $FZF_COLUMNS
-# (integer division, rounded down) minus 4 — the preview window's own
-# default rounded-corner border plus its interior padding — with no
-# exception at any width checked, including every multiple of 5 where the
-# formula this replaces disagreed with list_column_width's own truth.
+# on fzf 0.74.2 (margin 1, padding 0, preview right at 75%), at every popup
+# width from 77 through 300 columns (224 widths): $FZF_PREVIEW_COLUMNS
+# equals floor($FZF_COLUMNS*75/100) - 4 in every case — the preview
+# window's own default rounded-corner border plus its interior padding;
+# the overhead of 4 does not depend on the percentage. No exception at any
+# width, including every multiple of 5 where the formula this replaces
+# disagreed with list_column_width's own truth.
 # $FZF_COLUMNS itself needs no separate prediction here: it is exactly
 # _tmuxai_initial_popup_cols below, by construction — the same
 # margin/padding/border-corrected quantity list_column_width's first
 # argument already receives at the every(1) reload.
-_tmuxai_predicted_preview_cols_pct=80
+_tmuxai_predicted_preview_cols_pct=75
 _tmuxai_predicted_preview_cols_overhead=4
 
 # MEASURED (throwaway isolated tmux server, a real `fzf --tmux` popup, not
@@ -505,16 +506,17 @@ fi
 # --help text to do exactly this, with no caveat attached (research.md
 # R7).
 #
-# T004 (research.md R9): --preview-window right,80% replaces fzf's own
+# T004 (research.md R9): --preview-window right,75% replaces fzf's own
 # default (right,50%) that 002's own research.md R4 deliberately relied on
-# when nothing fixed a ratio — FR-001 now fixes one ("roughly 20%" for the
-# list, "roughly 80%" for the region beside it), so the condition that
+# when nothing fixed a ratio — FR-001 now fixes one ("roughly 25%" for the
+# list, "roughly 75%" for the region beside it), so the condition that
 # justified the default no longer holds. Widened by ten points from the
 # original 30/70 split at the owner's later, explicit request (research.md
 # R12) — the list itself carries only two short fields (FR-003), so it was
-# judged to still have room to give up. This is the only region-proportion
-# flag this feature adds; no bind accompanies it, and no configuration
-# surface is introduced for the ratio (Principle I).
+# judged to still have room to give up; later narrowed 80% to 75% at the
+# owner's request (list column 20% to 25%). This is the only
+# region-proportion flag this feature adds; no bind accompanies it, and no
+# configuration surface is introduced for the ratio (Principle I).
 #
 # BORDER REMOVAL (UI defect fix, owner-reported, 2026-09-23): --border used
 # to be requested explicitly here. fzf's own manual, in its documentation
@@ -555,7 +557,7 @@ selection=$(printf '%s\n' "$rows" | fzf \
     --bind=btab:down \
     --bind=ctrl-g:first \
     --bind "every(1):reload-sync(${script_dir_q}/list-agents.sh 2>/dev/null)" \
-    --preview-window right,80% \
+    --preview-window right,75% \
     --preview "${script_dir_q}/preview.sh {1}" \
     --bind 'f2:toggle-preview' \
     --bind 'ctrl-/:toggle-preview' \
