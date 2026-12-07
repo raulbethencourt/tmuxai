@@ -1,0 +1,1 @@
+[{"id":"aaaaaaaa","name":"infra speckit","cwd":"@WORKDIR@","state":"idle","kind":"interactive","sessionId":"x"},{"id":"bbbbbbbb","name":"infra speckit","cwd":"@WORKDIR@","state":"working","kind":"interactive","sessionId":"y"}]

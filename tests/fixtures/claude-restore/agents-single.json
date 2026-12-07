@@ -1,0 +1,2 @@
+[
+{"id":"3c776427","name":"infra speckit","cwd":"@WORKDIR@","state":"idle","kind":"interactive","sessionId":"11111111-2222-3333-4444-555555555555"},{"id":"aaaaaaaa","name":"infra speckit","cwd":"/elsewhere","state":"idle","kind":"interactive","sessionId":"x"},{"id":"bbbbbbbb","name":"other","cwd":"@WORKDIR@","state":"idle","kind":"interactive","sessionId":"y"}]

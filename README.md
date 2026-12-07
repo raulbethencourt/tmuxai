@@ -31,6 +31,29 @@ jumps to the highlighted agent's pane, `esc` closes the popup without changing a
 The preview starts hidden; press `f2` (or `ctrl-/`, on terminals that deliver it) to show
 the selected pane's recent output, and again to hide it.
 
+## Restore Claude sessions after a reboot
+
+[tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) reopens your panes after a
+reboot, but a restarted `claude` starts a new session. With this line in `.tmux.conf`,
+each restored pane that was running Claude reattaches its own background session with
+`claude attach <id>`:
+
+```tmux
+set -g @resurrect-processes '"claude->/path/to/tmuxai/scripts/claude-resume.sh"'
+```
+
+Use the absolute path to your checkout, without a `~` prefix. When the session cannot be
+identified with certainty, the pane opens `claude agents --cwd <folder>` instead, the
+session list for that folder.
+
+Requirements: tmux-resurrect, `jq`, and Claude Code background sessions (`claude agents`).
+
+Known limits:
+
+- The match relies on Claude Code setting the pane title to the session name.
+- Two panes with the same session name in the same folder are ambiguous, so both fall back
+  to the list.
+
 ## Options
 
 | tmux option | Purpose | Default |

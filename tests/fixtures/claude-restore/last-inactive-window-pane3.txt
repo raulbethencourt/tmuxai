@@ -1,0 +1,1 @@
+pane	ai	2	0	:-	3	✳ infra speckit	:@WORKDIR@	1	claude	:claude
