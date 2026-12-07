@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# tests/run.sh — dependency-free test runner.
+# tests/run.sh — test runner (bash only; some cases need jq and GNU sed, see below).
 #
-# Takes no arguments. Exercises only the pure functions in scripts/lib.sh
-# against recorded fixtures, so it must run correctly with no tmux server
-# reachable and with fzf absent from PATH (specs/001-agent-status-popup/
-# research.md R10). Do not add a probe for either tool here: that would
-# defeat the point of separating pure logic from tmux/fzf glue.
+# Takes no arguments. Exercises the pure functions in scripts/lib.sh against
+# recorded fixtures with no tmux server reachable and with fzf absent from
+# PATH (specs/001-agent-status-popup/research.md R10). Do not add a probe for
+# either tool here: that would defeat the point of separating pure logic from
+# tmux/fzf glue. The claude-restore cases also run scripts/claude-resume.sh in
+# a sandbox with stub tmux/claude, and need jq and GNU sed installed.
 #
 # Case protocol: each file in tests/cases/*.sh is sourced after this script
 # has sourced scripts/lib.sh, and must define two functions, expected() and

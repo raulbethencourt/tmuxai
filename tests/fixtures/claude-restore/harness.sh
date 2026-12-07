@@ -9,13 +9,15 @@
 #   AGENTS fixture file name, or FAIL (claude agents --json exits 1)
 #   MODE   default | opt-tilde | opt-home | xdg
 #   PIDX   pane index the stub tmux reports (default 1)
+#   CR_WORK_NAME (env) sandbox folder name, default "workdir" (no space: resurrect
+#   escapes spaces in saved paths, which claude-resume.sh does not match)
 cr_fx="$repo_root/tests/fixtures/claude-restore"
 
 cr_run() {
     local last=$1 agents=$2 mode=${3:-default} pidx=${4:-1}
     local sb work home stub rdir=""
     sb=$(mktemp -d) || return 1
-    work="$sb/work dir"; home="$sb/home"; stub="$sb/bin"
+    work="$sb/${CR_WORK_NAME:-workdir}"; home="$sb/home"; stub="$sb/bin"
     mkdir -p "$work" "$home" "$stub"
     work=$(cd "$work" && pwd -P)
 
@@ -48,7 +50,7 @@ STUB
     esac
     if [ -n "$last" ]; then
         mkdir -p "$savedir"
-        sed "s|@WORKDIR@|$work|g" "$cr_fx/$last" > "$savedir/last"
+        sed -e "s|@WORKDIR_ESC@|${work/ /\\\\ }|g" -e "s|@WORKDIR@|$work|g" "$cr_fx/$last" > "$savedir/last"
     fi
     local agents_file=""
     if [ "$agents" != FAIL ]; then
