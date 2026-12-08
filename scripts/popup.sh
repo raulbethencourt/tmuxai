@@ -541,6 +541,18 @@ fi
 # own border by default (border-rounded, fzf's manual) — --border only ever
 # governed the border around the finder as a whole, never the preview's
 # own — so removing it does not touch the preview/list divider at all.
+# T022 (research.md R13): per-popup state dir for the focus guard
+# (scripts/focus-guard.sh), removed on every exit path.
+TMUXAI_STATE_DIR=$(mktemp -d) || { echo "tmuxai: could not create a state directory"; exit 1; }
+export TMUXAI_STATE_DIR
+trap 'rm -rf "$TMUXAI_STATE_DIR"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# Each movement key records the row it lands on: fzf expands {1} when the
+# chained action runs, i.e. after the move (probed on fzf 0.74.2).
+guard_q=$(shell_quote "$script_dir/focus-guard.sh")
+_tmuxai_mark="+execute-silent(${guard_q} mark {1})"
+
 selection=$(printf '%s\n' "$rows" | fzf \
     --tmux "${popup_width}%,${popup_height}%" \
     --delimiter '\t' \
@@ -553,9 +565,24 @@ selection=$(printf '%s\n' "$rows" | fzf \
     --margin="$_tmuxai_owner_fzf_margin" \
     --padding="$_tmuxai_owner_fzf_padding" \
     --info=inline \
-    --bind=tab:up \
-    --bind=btab:down \
-    --bind=ctrl-g:first \
+    --header $'M-r reply  M-a approve  M-x kill  M-? hide this' \
+    --bind 'start:hide-header' \
+    --bind 'alt-?:toggle-header' \
+    "--bind=tab:up${_tmuxai_mark}" \
+    "--bind=btab:down${_tmuxai_mark}" \
+    "--bind=ctrl-g:first${_tmuxai_mark}" \
+    "--bind=up:up${_tmuxai_mark}" \
+    "--bind=down:down${_tmuxai_mark}" \
+    "--bind=ctrl-j:down${_tmuxai_mark}" \
+    "--bind=ctrl-n:down${_tmuxai_mark}" \
+    "--bind=ctrl-k:up${_tmuxai_mark}" \
+    "--bind=ctrl-p:up${_tmuxai_mark}" \
+    "--bind=page-up:page-up${_tmuxai_mark}" \
+    "--bind=page-down:page-down${_tmuxai_mark}" \
+    --bind "focus:execute-silent(${guard_q} focus {1})" \
+    --bind "alt-a:execute-silent(${guard_q} check {1} && ${script_dir_q}/actions.sh approve {1} {3} $(shell_quote "$invoking_client"))" \
+    --bind "alt-r:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh reply {1} {3} $(shell_quote "$invoking_client"))" \
+    --bind "alt-x:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh kill {1} {3} $(shell_quote "$invoking_client"))" \
     --bind "every(1):reload-sync(${script_dir_q}/list-agents.sh 2>/dev/null)" \
     --preview-window right,75% \
     --preview "${script_dir_q}/preview.sh {1}" \

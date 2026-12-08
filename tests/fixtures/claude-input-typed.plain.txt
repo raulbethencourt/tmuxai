@@ -1,0 +1,40 @@
+
+ ▐▛███▛█   Claude Code v2.1.339
+▝▜██████▀  Opus 5.5 · Claude Ultra
+ ▝▝   ▝▝   @claude · /tmp/tmuxai-scratch.iwKEBx
+
+
+❯ Reply with one short sentence about tea, then end your answer with a short yes/no question to me. Do not use any
+  tools.
+
+● Green tea has less caffeine than coffee but still gives a gentle lift.
+
+  Do you prefer tea over coffee?
+
+✻ Baked for 3s · done 9:59 AM
+
+※ recap: You asked for one short sentence about tea that ends with a yes/no question, and I sent it. Next, answer
+  whether you prefer tea over coffee. (turn off recaps in /config)
+
+❯ Say one short sentence about coffee and end with a short question to me. No tools.
+
+● Coffee beans are actually the seeds of a fruit called the coffee cherry.
+
+  How do you take your coffee?
+
+✻ Baked for 1s · done 10:00 AM
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────────────────────────────── tea caffeine sentence ─
+❯ typed
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on

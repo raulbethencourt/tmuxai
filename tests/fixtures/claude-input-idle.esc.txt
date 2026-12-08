@@ -1,0 +1,40 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;246mv2.1.339[39m
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;246mOpus 5.5 · Claude Ultra[39m
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;246m@claude · /tmp/tmuxai-scratch.iwKEBx[39m
+
+
+[38;5;246m[48;5;237m❯ [38;5;231mReply with one short sentence about tea, then end your answer with a short yes/no question to me. Do not use any [39m
+  [38;5;231mtools.[39m
+
+[38;5;231m[49m●[39m Green tea has less caffeine than coffee but still gives a gentle lift.
+
+  Do you prefer tea over coffee?
+
+[38;5;246m✻[39m [38;5;246mBaked for 3s · done 9:59 AM[39m
+
+[38;5;246m※[39m [1m[38;5;246mrecap: [0;3m[38;5;246mYou asked for one short sentence about tea that ends with a yes/no question, and I sent it. Next, answer [0m
+  [3m[38;5;246mwhether you prefer tea over coffee. (turn off recaps in /config)[0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[38;5;244m──────────────────────────────────────────────────────────────────────────────────────────────── tea caffeine sentence ─
+[39m❯ 
+[38;5;244m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m  [38;5;246m⏸ manual mode on · ← 3 agents[39m

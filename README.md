@@ -31,6 +31,44 @@ jumps to the highlighted agent's pane, `esc` closes the popup without changing a
 The preview starts hidden; press `f2` (or `ctrl-/`, on terminals that deliver it) to show
 the selected pane's recent output, and again to hide it.
 
+## Actions
+
+On a Claude Code row, three keys act on that agent without leaving the popup. Press
+`alt-?` in the popup to show or hide the key legend. The popup's own up/down bindings
+take precedence over custom up/down bindings in `FZF_DEFAULT_OPTS`.
+
+- `alt-r` **reply**: type one line. It is sent to the agent's input and submitted with
+  Enter. Only works at an empty prompt; Claude's dimmed suggested reply counts as empty.
+  Empty text sends nothing.
+- `alt-a` **approve once**: answers a permission prompt with the allow-this-once option.
+  It never chooses always-allow. Question dialogs are refused: answer those in the pane.
+- `alt-x` **kill**: stops the Claude session after a `y/N` question. The default is no.
+  The session stays resumable with `claude attach <id>`, and the pane returns to its
+  shell. Every other pane showing the same session stops too. The session is identified
+  only by an exact `claude attach <id>` process line in the pane, or by a pane title that
+  matches exactly one session in its folder. Otherwise, and in Claude's agent list, kill
+  is refused. Restart is not offered.
+
+Cancel with `ctrl-c`. In kill, an empty line or `n` also cancels.
+
+The three keys do nothing on pi or opencode rows; each says the action is for Claude
+Code only.
+
+Every action re-checks its pane before sending anything, and refuses with one line when:
+
+- the pane changed since the popup last refreshed (for example, the agent started working
+  or the text on screen moved);
+- the pane is in copy mode, or its input is mirrored to other panes;
+- the reply is busy, has draft text, or contains text Claude would read as a command or
+  file mention (a leading `/`, `!`, `#`, `?`, `&` or `@`, an `@` mention, or a trailing
+  `\` or `;`), or control characters.
+
+Outcomes appear on the tmux message line while the popup stays open.
+
+Action keys act only after you have moved the cursor onto the row. If a refresh moves the
+selection by itself (for example, the row you were on disappeared), the keys do nothing
+until you press a movement key. No message appears in that case.
+
 ## Restore Claude sessions after a reboot
 
 [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) reopens your panes after a

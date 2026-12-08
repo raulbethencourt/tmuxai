@@ -694,14 +694,17 @@ strip_sgr() {
 }
 
 # pane_fingerprint: stdin -> cksum's first field of the content with trailing
-# newlines stripped. Must stay byte-for-byte equivalent to what the lister
-# does inline (`content=$(capture-pane)`, then `printf '%s' | cksum`): the
-# command substitution is what drops the trailing newlines/padding, so a
-# capture with or without them fingerprints the same.
+# newlines stripped (the command substitution drops them, so a capture with or
+# without them fingerprints the same). A leading "● " on a line is read as two
+# spaces: Claude blinks that marker on an in-progress line while a dialog is
+# pending, and the blink must not change the fingerprint. Nothing else is
+# normalised. The lister (list-agents.sh, field 3 and the cache) and
+# actions.sh approve both call this function; a pin written elsewhere must
+# normalise the same way to compare equal.
 pane_fingerprint() {
     local content
     content=$(cat)
-    printf '%s' "$content" | cksum | cut -d' ' -f1
+    printf '%s' "$content" | LC_ALL=C sed '/…$/s/^● /  /' | cksum | cut -d' ' -f1
 }
 
 # claude_pending_flag NOW PENDING PIN FP: prints 1 when a Claude pane should
@@ -2359,4 +2362,152 @@ summarize_counts() {
     done
 
     printf '#counts\t%s\t%s\n' "$n_working" "$n_waiting"
+}
+
+# strip_status_glyph — titles on stdin, one per line, each minus its leading
+# status glyph (one non-ASCII UTF-8 char plus a space). Byte ranges under
+# LC_ALL=C so the result does not depend on the server's locale.
+strip_status_glyph() { LC_ALL=C sed -E 's/^[\xc2-\xf4][\x80-\xbf]+ //'; }
+
+# session_id_by_name_cwd NAME CWD — `claude agents --json --all` output on
+# stdin. Prints the id of the one session whose name and cwd both match, only
+# when it is 8 lowercase hex characters; prints nothing otherwise (no match,
+# several matches, bad id, unparseable input).
+session_id_by_name_cwd() {
+    local id
+    id=$(jq -r --arg n "$1" --arg d "$2" \
+        '[.[] | select(.name == $n and .cwd == $d)] | if length == 1 then .[0].id else empty end' \
+        2>/dev/null) || return 0
+    [[ $id =~ ^[0-9a-f]{8}$ ]] && printf '%s\n' "$id"
+    return 0
+}
+
+# claude_attach_id — process lines (`ps -o args=`) on stdin. Prints the 8-hex id
+# only when exactly one line is exactly `claude attach <8 lowercase hex>` (no path
+# prefix, nothing after the id); prints nothing otherwise (spec 006 R5).
+claude_attach_id() {
+    local lines
+    lines=$(grep -xE 'claude attach [0-9a-f]{8}')
+    [ "$(printf '%s\n' "$lines" | grep -c .)" = 1 ] && printf '%s\n' "${lines#claude attach }"
+    return 0
+}
+
+# claude_in_agent_view — process lines on stdin. Succeeds when a line is
+# `claude agents`, with or without a path prefix and further arguments.
+claude_in_agent_view() { grep -qE '^([^ ]*/)?claude agents( |$)'; }
+
+# strip_prompt_suggestion — escape-preserving pane capture on stdin; prints the
+# screen with every escape removed and trailing ASCII spaces trimmed, so it
+# equals tmux's plain capture (specs/006-popup-agent-actions/research.md R3).
+# Exception: on the input line (the bytes of "❯" followed by U+00A0) text that
+# is entirely dim (SGR 2 up to a reset) is a prompt suggestion and is dropped,
+# leaving the marker plus U+00A0. Fail closed: any non-dim visible character,
+# or an escape other than the known SGR set, keeps the line's text. Pure.
+strip_prompt_suggestion() {
+    LC_ALL=C awk '
+        function trim(s) { sub(/ +$/, "", s); return s }
+        {
+            line = $0
+            if (!match(line, /^(\033\[[0-9;]*m)*\342\235\257\302\240/)) {
+                gsub(/\033\[[0-9;?]*[ -\/]*[@-~]/, "", line); print trim(line); next
+            }
+            rest = substr(line, RLENGTH + 1); dim = 0; dimtxt = 0; plain = 0; bad = 0; text = ""
+            while (rest != "") {
+                if (match(rest, /^\033\[[0-9;]*m/)) {
+                    p = substr(rest, 3, RLENGTH - 3)
+                    if (p == "2") dim = 1
+                    else if (p == "" || p == "0" || p == "22") dim = 0
+                    else if (p != "39" && p != "49" && p !~ /^[34]8;5;[0-9]+$/) bad = 1
+                    rest = substr(rest, RLENGTH + 1)
+                } else if (substr(rest, 1, 1) == "\033") { bad = 1; break }
+                else {
+                    n = index(rest, "\033"); chunk = n ? substr(rest, 1, n - 1) : rest
+                    text = text chunk; rest = n ? substr(rest, n) : ""
+                    if (chunk ~ /[^ ]/) { if (dim) dimtxt = 1; else plain = 1 }
+                }
+            }
+            if (!bad && dimtxt && !plain) print "\342\235\257\302\240"
+            else if (bad) { gsub(/\033\[[0-9;?]*[ -\/]*[@-~]/, "", line); print trim(line) }
+            else print trim("\342\235\257\302\240" text)
+        }'
+}
+
+# claude_screen_kind — pane text on stdin; prints permission, question, prompt
+# or other (specs/006-popup-agent-actions/research.md R1). The task list and
+# the trailing subagent roster are stripped first, then the last 12 lines are
+# the one window for the anchor check and the residue scan. Bytes are matched
+# as literal multibyte alternations under LC_ALL=C. The prompt marker is the
+# bytes of "❯" followed by U+00A0. A rule is "─" characters with an optional
+# " label " inside (the live Fetch and Write captures end in one). A footer
+# line is " · "-separated items; it is residue when one whole item is exactly
+# "Esc to cancel" (v2.1.339: "Tab to amend · ... · Esc to cancel"). A question
+# footer is the three items Enter to select, navigation hint, Esc to cancel in
+# either known order, including "↑/↓ to navigate · Enter to select · Esc to
+# cancel". Pure.
+claude_screen_kind() {
+    strip_claude_tasklist | LC_ALL=C awk '
+        function fail() { print "other"; exit }
+        function esc_item(s) { return s ~ /^ / && index(" · " substr(s, 2) " · ", " · Esc to cancel · ") }
+        { l[NR] = $0 }
+        END {
+            n = NR
+            while (n > 0 && (l[n] ~ /^[ \t]*$/ || l[n] ~ /^(  |❯ )(●|◯) /)) n--
+            s = (n > 12) ? n - 11 : 1
+            rule = "^(─)+( .* (─)+)?$"
+            o = 0; p = 0
+            for (i = s; i <= n; i++) {
+                if (index(l[i], "↑/↓ to navigate · Enter to select · Esc to cancel") \
+                    || index(l[i], "Enter to select · ↑/↓ to navigate · Esc to cancel") \
+                    || index(l[i], "Enter to select · Tab/Arrow keys to navigate · Esc to cancel")) {
+                    print "question"; exit
+                }
+                if (l[i] == " ❯ 1. Yes") o = i
+                if (l[i] == "❯\302\240") p = i
+            }
+            if (o > s) {
+                q = 0
+                if (l[o-1] ~ /\?$/) {
+                    if (l[o-1] ~ /^ Do you want to /) q = 1
+                    else if (o - 2 >= s && l[o-2] ~ /^ Do you want to / && l[o-1] ~ /^ [^ ]/) q = 1
+                }
+                for (i = o + 1; q && i <= n; i++)
+                    if (!(l[i] ~ /^[ \t]*$/ || l[i] ~ /^   [2-9]\. / || l[i] ~ /^    +[^ ]/ \
+                          || esc_item(l[i]) || l[i] ~ rule)) q = 0
+                if (q) { print "permission"; exit }
+            }
+            for (i = s; i <= n; i++)
+                if (l[i] ~ /^ (❯ 1\. |Do you want to )/) fail()
+            if (!p) fail()
+            for (i = p + 1; i <= n && l[i] ~ /^[ \t]*$/; i++) ;
+            if (i > n || l[i] !~ rule) fail()
+            ins = 0
+            for (i = p + 1; i <= n; i++) if (l[i] ~ /^  -- INSERT --/) ins = 1
+            if (!ins) fail()
+            for (i = (p > 6 ? p - 6 : 1); i < p; i++)
+                if (l[i] ~ /^(·|✢|✳|✶|✻|✽|\*) .*… \(/) fail()
+            print "prompt"
+        }'
+}
+
+# reply_text_check TEXT — prints empty, refused or ok (specs/006-popup-agent-actions/
+# research.md R3). Runs under LC_ALL=C so the C1 range is the byte pair C2 80..9F
+# (a lead byte never appears inside a character), the same in every locale.
+# Malformed UTF-8 is refused: after deleting every well-formed sequence (RFC 3629:
+# no overlongs, no surrogates, max U+10FFFF) any remaining high byte is invalid.
+reply_text_check() {
+    local LC_ALL=C t=$1 s rest x=0 c=$'[\x80-\xbf]'
+    local valid=$'[\xc2-\xdf]'$c$'|\xe0[\xa0-\xbf]'$c$'|[\xe1-\xec\xee\xef]'$c$c
+    valid+=$'|\xed[\x80-\x9f]'$c$'|\xf0[\x90-\xbf]'$c$c$'|[\xf1-\xf3]'$c$c$c$'|\xf4[\x80-\x8f]'$c$c
+    shopt -q extglob && x=1 || shopt -s extglob
+    rest=${t//@($valid)/}
+    ((x)) || shopt -u extglob
+    [[ $rest == *[$'\x80'-$'\xff']* ]] && { echo refused; return 0; }
+    local c1=$'\xc2' first='[/!#?&@]' last='[\\;]'
+    [[ $t == *[[:cntrl:]]* || $t == *"$c1"[$'\x80'-$'\x9f']* ]] && { echo refused; return 0; }
+    s=${t//[[:space:]]/}
+    [[ -z $s ]] && { echo empty; return 0; }
+    t=${t#"${t%%[![:space:]]*}"}
+    t=${t%"${t##*[![:space:]]}"}
+    [[ $t == $first* || $t == *[[:space:]]@* || $t == *$last ]] && { echo refused; return 0; }
+    echo ok
 }

@@ -6,9 +6,7 @@
 
 fallback() { exec claude agents --cwd "$PWD"; }
 
-# Leading status glyph: one non-ASCII UTF-8 char plus a space. Byte ranges under
-# LC_ALL=C so the result does not depend on the server's locale.
-strip_glyph() { LC_ALL=C sed -E 's/^[\xc2-\xf4][\x80-\xbf]+ //'; }
+source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh" 2>/dev/null || fallback
 
 key=$(tmux display-message -p -t "${TMUX_PANE:-}" '#S	#I	#P') || fallback
 
@@ -20,16 +18,13 @@ last="${dir:-${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect}/last"
 
 # Pane rows for this folder: titles of every pane, and this pane's own title.
 # awk, not `read`: field 7 may be empty and IFS-tab splitting would collapse it.
-titles=$(awk -F'\t' -v d=":$PWD" '$1=="pane" && $8==d {print $7}' "$last" | strip_glyph)
+titles=$(awk -F'\t' -v d=":$PWD" '$1=="pane" && $8==d {print $7}' "$last" | strip_status_glyph)
 own=$(awk -F'\t' -v k="$key" -v d=":$PWD" \
-    '$1=="pane" && $8==d && ($2 FS $3 FS $6)==k {print $7; exit}' "$last" | strip_glyph)
+    '$1=="pane" && $8==d && ($2 FS $3 FS $6)==k {print $7; exit}' "$last" | strip_status_glyph)
 [ -n "$own" ] || fallback
 [ "$(printf '%s\n' "$titles" | grep -Fxc -- "$own")" = 1 ] || fallback
 
-id=$(timeout 10 claude agents --json --all 2>/dev/null |
-    jq -r --arg n "$own" --arg d "$PWD" \
-        '[.[] | select(.name == $n and .cwd == $d)] | if length == 1 then .[0].id else empty end' \
-        2>/dev/null) || fallback
-[[ $id =~ ^[0-9a-f]{8}$ ]] || fallback
+id=$(timeout 10 claude agents --json --all 2>/dev/null | session_id_by_name_cwd "$own" "$PWD")
+[ -n "$id" ] || fallback
 
 exec claude attach "$id"

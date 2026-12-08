@@ -340,5 +340,8 @@ fi
 } | write_cache "$_tmuxai_cache_file"
 
 if [ "${#rows_out[@]}" -gt 0 ]; then
-    printf '%s\n' "${rows_out[@]}" | order_rows | render_display "$_tmuxai_list_width"
+    # Hidden field 3 (spec 006): this tick's fingerprint, joined on field 1.
+    printf '%s\n' "${rows_out[@]}" | order_rows | render_display "$_tmuxai_list_width" \
+        | awk -F'\t' 'NR == FNR { fp[$1] = $2; next } { print $0 "\t" fp[$1] }' \
+            <(printf '%s\n' "${cache_out[@]}") -
 fi
