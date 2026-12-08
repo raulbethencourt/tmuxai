@@ -552,6 +552,14 @@ trap 'exit 1' HUP INT TERM
 # chained action runs, i.e. after the move (probed on fzf 0.74.2).
 guard_q=$(shell_quote "$script_dir/focus-guard.sh")
 _tmuxai_mark="+execute-silent(${guard_q} mark {1})"
+reply_q=$(shell_quote "$script_dir/reply-mode.sh")
+
+# Every close key goes through reply-mode.sh: if it cannot run, refuse to start rather
+# than open a popup with no way out.
+if [ "$(FZF_KEY=esc FZF_INPUT_STATE=enabled TMUXAI_STATE_DIR="$TMUXAI_STATE_DIR" "$script_dir/reply-mode.sh" key 2>/dev/null)" != abort ]; then
+    echo "tmuxai: reply-mode.sh is not working; the popup was not opened"
+    exit 1
+fi
 
 selection=$(printf '%s\n' "$rows" | fzf \
     --tmux "${popup_width}%,${popup_height}%" \
@@ -581,7 +589,8 @@ selection=$(printf '%s\n' "$rows" | fzf \
     "--bind=page-down:page-down${_tmuxai_mark}" \
     --bind "focus:execute-silent(${guard_q} focus {1})" \
     --bind "alt-a:execute-silent(${guard_q} check {1} && ${script_dir_q}/actions.sh approve {1} {3} $(shell_quote "$invoking_client"))" \
-    --bind "alt-r:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh reply {1} {3} $(shell_quote "$invoking_client"))" \
+    --bind "alt-r:transform(${reply_q} start {1} {3} $(shell_quote "$invoking_client"))" \
+    --bind "enter,esc,ctrl-c,ctrl-q,ctrl-d,double-click:transform(${reply_q} key $(shell_quote "$invoking_client"))" \
     --bind "alt-x:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh kill {1} {3} $(shell_quote "$invoking_client"))" \
     --bind "every(1):reload-sync(${script_dir_q}/list-agents.sh 2>/dev/null)" \
     --preview-window right,75% \
@@ -605,8 +614,8 @@ fzf_status=$?
 # the cursor to the first row instead, so it no longer dismisses the popup
 # at all. Recorded here rather than silently dropped from this comment,
 # since this is the one place that used to document Ctrl-G as an exit path;
-# Escape, Ctrl-C and Ctrl-Q remain unbound by the owner's config and still
-# reach this branch exactly as before.
+# Escape, Ctrl-C and Ctrl-Q still reach this branch outside reply mode (the
+# reply-mode.sh transform prints `abort`, which exits 130 like the default).
 if [ "$fzf_status" -ne 0 ] || [ -z "$selection" ]; then
     exit 0
 fi

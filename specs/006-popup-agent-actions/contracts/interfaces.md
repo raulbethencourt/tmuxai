@@ -20,7 +20,8 @@ Additions to the fzf invocation:
 
   | Key | fzf action | Command |
   |---|---|---|
-  | `alt-r` | `execute` | `actions.sh reply {1} {3} <client>` |
+  | `alt-r` | `transform` | `reply-mode.sh start {1} {3} <client>` |
+  | `enter, esc, ctrl-c, ctrl-q, ctrl-d, double-click` | `transform` | `reply-mode.sh key <client>` |
   | `alt-a` | `execute-silent` | `actions.sh approve {1} {3} <client>` |
   | `alt-x` | `execute` | `actions.sh kill {1} {3} <client>` |
 
@@ -33,20 +34,20 @@ Additions to the fzf invocation:
 Rules:
 - The action binds never end fzf. The popup stays open (FR-015).
 - Unchanged:
-  - the keys tab, btab, ctrl-g, f2, ctrl-/, enter (jump), and esc, ctrl-c and ctrl-q (dismiss);
+  - the keys tab, btab, ctrl-g, f2, ctrl-/, and, outside reply mode (section "Reply mode" below), enter (jump) and esc, ctrl-c and ctrl-q (dismiss);
   - `--track --id-nth 1`, `--with-nth 2`, the preview `{1}` and the confirmed selection's `cut -f1`.
 
 ## 3. The action script (`scripts/actions.sh`), new
 
-**Invocation**: `actions.sh VERB PANE_REF SEEN_FINGERPRINT CLIENT`. VERB is `reply`, `approve` or `kill`.
+**Invocation**: `actions.sh VERB PANE_REF SEEN_FINGERPRINT CLIENT`. VERB is `reply`, `reply-check`, `approve` or `kill`. `reply-check` runs the open-time screen checks of the reply entry: it prints the project label on stdout and shows no line on success.
 
 **Input**:
-- Reply and kill read at most one line from the popup terminal. EOF or Ctrl-C counts as cancel.
+- Reply reads one line from stdin, written by `reply-mode.sh` from fzf's query; kill reads at most one line from the popup terminal. EOF or Ctrl-C counts as cancel.
 - Approve reads nothing.
 
 **Output**:
-- **Outcome line.** Exactly one per run, from the data-model catalogue, delivered as `tmux display-message -c CLIENT -l -d 4000 LINE`.
-- **Terminal text.** Prompts and kill's `stopping…` go to the terminal.
+- **Outcome line.** Exactly one per run, from the data-model catalogue, delivered as `tmux display-message -c CLIENT -l -d 4000 LINE`. The exception is a successful `reply-check`, which prints the project label on stdout and shows no line; its refusals still show exactly one.
+- **Terminal text.** Kill's `y/N` question and `stopping…` go to the terminal. Reply shows no terminal prompt: `reply-mode.sh` discards its stdout, and the reply text arrives on stdin.
 - **stderr.** Nothing reaches it. Tool errors are discarded in favour of the outcome line.
 - **Exit status.** Always 0.
 
@@ -98,3 +99,11 @@ A missing `claude` or `jq` gives one line.
 
 `tmuxai.tmux`, `uninstall.tmux`, the options table, the cache file and `scripts/preview.sh`. No tmux binding, option, hook or file is added (FR-020, SC-009).
 
+
+## Reply mode (`scripts/reply-mode.sh`)
+
+Alt+R runs `start`: guard check, `actions.sh reply-check`, then the state file `$TMUXAI_STATE_DIR/reply` (pane, fingerprint, reply prompt, saved query; written via tmp + mv) and the actions `disable-search+clear-query+change-prompt:Reply to <project>> `. The six leave keys run `key`, which decides the mode: state file present and `$FZF_PROMPT` equal to the stored prompt is reply; no state file and `$FZF_INPUT_STATE` enabled is normal (fzf's default action for the key); anything else is lost.
+
+- Reply mode: Enter removes the state file (if that fails, treated as lost), sends the query through `actions.sh reply` to the locked pane, restores prompt, search and saved query. Esc and Ctrl-C cancel with one line and restore. Ctrl-Q cancels with one line and aborts. Ctrl-D is `delete-char`. Double-click is ignored.
+- Lost mode: state file removed, one cancel line, nothing sent, prompt and search reset (Ctrl-Q aborts).
+- One line per action: reply-check's refusal, or the line of `reply` at Enter, or the cancel line.

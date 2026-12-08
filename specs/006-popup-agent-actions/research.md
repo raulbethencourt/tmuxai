@@ -113,7 +113,7 @@ Byte matching is locale-independent (literal multibyte alternations under `LC_AL
 - **The comparison.** `actions.sh` captures the pane once (`capture-pane -p`, the lister's flags), classifies that text and fingerprints the same text. It acts only when the fingerprint equals `{3}`.
   - Approve compares at the keypress.
   - Reply compares when the entry opens, before the user types (critic finding 7), and again after the confirming key.
-  - fzf is paused during `execute`, so both reply comparisons use the refresh the user opened the entry from.
+  - fzf is paused while a transform or `execute` runs, and reply does not read the live row at confirmation: Alt+R stores `{1}` and `{3}` in the reply state file, so both reply comparisons use the refresh the user opened the entry from (`data-model.md`, Reply State).
 - **Identity of approve and reply** (owner decision B1, 2026-12-07): this fingerprint check is their whole identity proof. It runs at the keypress for approve, and when the entry opens, and again on confirm, for reply. The two actions read no session id and run no `ps`. A session switch changes the screen, so the fingerprint no longer matches and nothing is sent.
 - **Kill** has no screen check, as the spec's Assumptions specify. It identifies the session instead (R5).
 
@@ -224,21 +224,39 @@ Options for a follow-up feature:
 ## R10. Collecting the reply line and the yes/no answer
 
 **Decision**:
-- **Reply and kill** bind `execute(...)`. fzf hands the popup's terminal to `actions.sh`, then redraws the same list with the same row.
-- **Reply** prints `Reply to <project> (empty cancels):` and reads with plain `read -r` under an INT trap.
+- **Reply** no longer uses `execute`. Alt+R runs `transform(reply-mode.sh start {1} {3} <client>)`, which turns fzf's query line into the reply entry: `disable-search+clear-query+change-prompt:Reply to <project>> `. The list and preview stay visible and typing does not filter. Enter, Esc, Ctrl-C, Ctrl-Q, Ctrl-D and double-click share one transform, `reply-mode.sh key <client>`. It reads `$FZF_KEY`, `$FZF_QUERY` and `$FZF_PROMPT` from fzf's environment, so no `{q}` appears in any bind and the typed text never goes through fzf's shell quoting.
+  - In reply mode, Enter pipes the query to `actions.sh reply` on stdin (a here-string) and restores the saved filter.
+  - Esc and Ctrl-C cancel with one line and restore the filter; the popup stays open.
+  - Ctrl-Q cancels with one line and closes the popup.
+  - Ctrl-D is `delete-char` in reply mode, so it never closes the popup. Double-click does nothing.
+- **Kill** still binds `execute(...)`. fzf hands the popup's terminal to `actions.sh`, then redraws the same list with the same row. Its question is read with plain `read -r` under an INT trap.
   - Enter confirms; an empty line cancels.
   - Ctrl-C, or Ctrl-D on an empty line, cancels.
-  - Plain `read` is safe: without readline, the escape sequence of an arrow key is read as text, reaches `reply_text_check` and is refused.
+  - Plain `read` is safe: without readline, the escape sequence of an arrow key is read as text and is refused by the answer check.
 - **Approve** binds `execute-silent(...)`.
 - **No size check.** popup.sh already refuses to open below 80×15 (spec 001). One prompt line fits at that size, and plain `read` works at any width if the user later shrinks the non-modal popup with the mouse. This also covers the spec's small-terminal edge case.
 
 **Rationale**:
-- **MEASURED** on a throwaway server: Ctrl-C in an `execute` child with an INT trap ends only the child, and fzf stays open. Esc then Enter in the read is refused by `reply_text_check`.
+- **MEASURED** on a throwaway server: Ctrl-C in an `execute` child with an INT trap ends only the child, and fzf stays open. This is why kill's question survives Ctrl-C.
 - L7 repeats the Ctrl-C check inside the real `--tmux` popup.
-- fzf is paused during `execute`, so `{1}` and `{3}` cannot move under the user.
+- fzf is paused while a transform or `execute` runs, so the row cannot move under the user during a key. Reply also takes `{1}` and `{3}` from the state file written at Alt+R.
+- **Why the query line.** The first design ran reply as `execute` with a `read`. fzf gave its screen to the command, so the popup showed a blank screen while the reply was typed. A transform keeps fzf drawn and uses its own query line as the input.
+- **Probes** (fzf 0.74.2, tmux 3.7b, throwaway `tmux -L` servers only, each killed afterwards; scratch files outside the repository):
+
+  | # | Question | Result |
+  |---|---|---|
+  | P1 | Are `FZF_KEY`, `FZF_QUERY`, `FZF_PROMPT` and `FZF_INPUT_STATE` exported to transform children? | Yes, in plain fzf and inside `fzf --tmux`. `$TMUXAI_STATE_DIR` set before fzf reaches the child under `--tmux`. `FZF_QUERY` keeps leading and trailing spaces. `FZF_INPUT_STATE` is `enabled`, or `disabled` after `disable-search`. |
+  | P2 | Names of `FZF_KEY` | `enter`, `esc`, `ctrl-c`, `ctrl-q`, `ctrl-d`, `alt-r`, `double-click`. |
+  | P3 | One comma-separated bind for the six leave keys | Accepted, and fires for each key. |
+  | P4 | Ctrl-C and Ctrl-D inside `--tmux` | Ctrl-C arrives as key `ctrl-c`, with no signal. `delete-char/eof` on an empty normal query exits 130, as the default does. `delete-char` in reply mode does not exit. |
+  | P5 | `accept` and `abort` printed by a transform | `accept` prints the current row and exits 0; `abort` exits 130. Same as the default keys, so popup.sh's exit handling is unchanged. |
+  | P6 | Leave-action order under `--track` with `every(1):reload-sync` | The cursor stayed on the same row after leave and after the next reload, for every order tried. The actions of one transform are applied before the next search, so the order does not matter here; v2 still puts `clear-query` first. |
+  | P7 | Empty `change-query:` as the last action | Sets an empty query, no error. The leave action therefore always emits `change-query:`. |
+  | P8 | `change-query:` with ` a)b+c,:x ` | Restored verbatim, including the leading and trailing space. |
+  | P9 | Can the query hold a newline? | No. A pasted LF arrives as the Enter key: the first line reaches the Enter transform as `FZF_QUERY`, and the rest is typed afterwards. A pasted Tab acts as the Tab key. `paste-buffer` without `-S` shows control characters as `^X` text. `FZF_QUERY` never held LF, TAB or a raw control byte. |
 
 **Alternatives considered**:
-- An fzf query-mode state machine: more moving parts.
+- An fzf query-mode state machine: first rejected as more moving parts, then adopted when `execute` showed a blank popup. Its mode lives in `$TMUXAI_STATE_DIR/reply` and is checked on every key against fzf's prompt (`scripts/reply-mode.sh`).
 - tmux `command-prompt` or `confirm-before`: they draw outside the popup and carry an injection risk.
 
 ## R11. Outcome line and naming

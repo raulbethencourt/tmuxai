@@ -37,9 +37,11 @@ On a Claude Code row, three keys act on that agent without leaving the popup. Pr
 `alt-?` in the popup to show or hide the key legend. The popup's own up/down bindings
 take precedence over custom up/down bindings in `FZF_DEFAULT_OPTS`.
 
-- `alt-r` **reply**: type one line. It is sent to the agent's input and submitted with
-  Enter. Only works at an empty prompt; Claude's dimmed suggested reply counts as empty.
-  Empty text sends nothing.
+- `alt-r` **reply**: the query line becomes "Reply to <project>> "; type one line and
+  press Enter to send it to the agent's input and submit it. Esc or `ctrl-c` cancels the
+  reply and keeps the popup open. Only works at an empty prompt; Claude's dimmed suggested reply counts as empty.
+  Empty text sends nothing. Typing does not filter the list in reply mode. `ctrl-q` shows
+  the cancel line and then closes the popup.
 - `alt-a` **approve once**: answers a permission prompt with the allow-this-once option.
   It never chooses always-allow. Question dialogs are refused: answer those in the pane.
 - `alt-x` **kill**: stops the Claude session after a `y/N` question. The default is no.
@@ -49,7 +51,7 @@ take precedence over custom up/down bindings in `FZF_DEFAULT_OPTS`.
   matches exactly one session in its folder. Otherwise, and in Claude's agent list, kill
   is refused. Restart is not offered.
 
-Cancel with `ctrl-c`. In kill, an empty line or `n` also cancels.
+Cancel a reply with `esc` or `ctrl-c`. In kill, `ctrl-c`, an empty line or `n` also cancels.
 
 The three keys do nothing on pi or opencode rows; each says the action is for Claude
 Code only.

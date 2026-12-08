@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # scripts/actions.sh VERB PANE_REF SEEN_FINGERPRINT CLIENT — popup agent actions
 # (spec 006). Ends every run with exactly one `tmuxai: ...` outcome line on the
-# invoking client, exits 0 and writes nothing to stderr. This file holds the
+# invoking client (a successful `reply-check` shows none: it prints the project label
+# on stdout, the reply's own line comes later), exits 0 and writes nothing to stderr. This file holds the
 # argument contract and the checks every verb shares; the verbs themselves are
 # added by the story tasks. Every value is a separate argument, never part of a
 # shell string.
@@ -52,7 +53,7 @@ common_checks() {
 }
 
 case "$verb" in
-    reply | approve | kill) ;;
+    reply | reply-check | approve | kill) ;;
     *) outcome "refused: unknown action" ;;
 esac
 
@@ -173,5 +174,6 @@ kill_session() {
 
 [ "$verb" = approve ] && approve "$@"
 [ "$verb" = reply ] && reply "$@"
+[ "$verb" = reply-check ] && { reply_screen_check "$@"; printf '%s\n' "$project"; }
 [ "$verb" = kill ] && kill_session
 exit 0
