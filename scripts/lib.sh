@@ -61,6 +61,10 @@
 #             navigate · Esc to cancel" (differs from the single-question
 #             "↑/↓ to navigate" footer). VERIFIED against the strings in the
 #             Claude Code 2.1.317 binary and observed live 2026-11-03.
+#             The single-question footer's order is reversed ("↑/↓ to
+#             navigate · Enter to select · Esc to cancel") in Claude Code
+#             2.1.339/2.1.340 (fixture tests/fixtures/claude-question-dialog-2.1.339.txt);
+#             both orders are listed since older versions still draw the first.
 #   (Never put an empty line in a multi-pattern entry: it would match every
 #   pane.)
 #   opencode  UNPOPULATED (empty string, so it never matches). The one
@@ -73,6 +77,7 @@
 #             empty pattern regardless (tests/cases/waiting-anchoring.sh).
 declare -A _tmuxai_agents=(
     [claude]='Enter to select · ↑/↓ to navigate · Esc to cancel
+↑/↓ to navigate · Enter to select · Esc to cancel
 and tell Claude what to do differently
 Enter to select · Tab/Arrow keys to navigate · Esc to cancel'
     [pi]='Ready for input'
