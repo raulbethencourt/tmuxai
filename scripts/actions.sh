@@ -105,7 +105,7 @@ reply() {
     case $(reply_text_check "$text") in
         ok) ;;
         empty) outcome 'nothing sent (empty reply)' ;;
-        *) outcome 'refused: the reply has characters Claude would not take as plain text (control keys, a leading / ! # ? & @, an @mention, or a trailing \ or ;)' ;;
+        *) outcome 'refused: the reply has characters Claude would not take as plain text (control keys, a leading ! # ? & @, an @mention, or a trailing \ or ;)' ;;
     esac
     common_checks
     reply_screen_check "$@"

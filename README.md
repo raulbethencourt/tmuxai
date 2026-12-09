@@ -63,7 +63,7 @@ Every action re-checks its pane before sending anything, and refuses with one li
   or the text on screen moved);
 - the pane is in copy mode, or its input is mirrored to other panes;
 - the reply is busy, has draft text, or contains text Claude would read as a command or
-  file mention (a leading `/`, `!`, `#`, `?`, `&` or `@`, an `@` mention, or a trailing
+  file mention (a leading `!`, `#`, `?`, `&` or `@`, an `@` mention, or a trailing
   `\` or `;`), or control characters.
 
 Outcomes appear on the tmux message line while the popup stays open.

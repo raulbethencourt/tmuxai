@@ -64,7 +64,7 @@ Run every live gate through `tmux run-shell '…'` (or from a popup), so it runs
 4. While the session is working (spinner visible), `alt-r` is refused before any prompt.
 5. With a permission dialog open, `alt-r` is refused and the line names M-a. With a question dialog open, it is refused and points to jumping.
 6. Press `alt-r` on an idle entry. From another terminal, type one character into that pane, then confirm the reply: "changed since the last refresh", nothing sent. Remove the character afterwards.
-7. Replies `/clear` and `done;` are refused, nothing sent.
+7. Replies `!ls` and `done;` are refused, nothing sent.
 8. Type a reply and, before confirming, open the same pane's Claude on another session in that pane (Left to the agent view, open another session). Confirm: "changed since the last refresh", nothing sent. The screen differs, which is the identity proof.
 
 **Known limits of reply mode (risks to check, not bugs).**

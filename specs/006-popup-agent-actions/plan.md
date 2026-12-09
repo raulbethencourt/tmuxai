@@ -267,7 +267,7 @@ Lister (sandbox):
 37. Reply on a permission screen: refused before any prompt, the message names `M-a`.
 38. Reply with an empty line: "nothing sent". With EOF: "cancelled".
 39. Reply where the capture changes between open and confirm (this is the identity proof when the session was switched): nothing sent, "changed since the last refresh".
-41. Reply text `/clear` or `done;`: nothing sent, one refusal line.
+41. Reply text `!ls` or `done;`: nothing sent, one refusal line.
 42. Kill with `y`:
     - the prompt shows the session's name from the stub session list and the project;
     - "stopping…" is printed;

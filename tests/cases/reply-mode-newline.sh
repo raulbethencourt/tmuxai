@@ -4,7 +4,7 @@
 source "$repo_root/tests/fixtures/reply-mode-sandbox.sh"
 
 expected() {
-    rm_exp "$(rm_leave ga)" 0 none 'refused: the reply has characters Claude would not take as plain text (control keys, a leading / ! # ? & @, an @mention, or a trailing \ or ;)'
+    rm_exp "$(rm_leave ga)" 0 none 'refused: the reply has characters Claude would not take as plain text (control keys, a leading ! # ? & @, an @mention, or a trailing \ or ;)'
 }
 
 actual() {

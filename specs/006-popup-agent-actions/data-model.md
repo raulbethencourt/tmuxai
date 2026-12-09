@@ -82,7 +82,7 @@ Exactly one line per action, prefixed `tmuxai: `, sent with `display-message -c 
 | refused: reply on permission | `refused: <project> has a permission prompt open; use M-a to approve or jump to it` |
 | refused: reply on question | `refused: <project> has a question open; jump to it to answer` |
 | refused: reply not ready | `refused: <project> is not at an empty prompt (busy, draft text, or not in insert mode)` |
-| refused: reply text | `refused: the reply has characters Claude would not take as plain text (control keys, a leading / ! # ? & @, an @mention, or a trailing \ or ;)` |
+| refused: reply text | `refused: the reply has characters Claude would not take as plain text (control keys, a leading ! # ? & @, an @mention, or a trailing \ or ;)` |
 | refused: approve on question | `refused: only permission prompts can be approved from the popup` |
 | refused: approve, none | `refused: <project> has no pending permission prompt` |
 | refused: not listed | `refused: <project>'s session is not in Claude's session list` |

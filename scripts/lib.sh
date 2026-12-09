@@ -2507,12 +2507,13 @@ reply_text_check() {
     rest=${t//@($valid)/}
     ((x)) || shopt -u extglob
     [[ $rest == *[$'\x80'-$'\xff']* ]] && { echo refused; return 0; }
-    local c1=$'\xc2' first='[/!#?&@]' last='[\\;]'
+    local c1=$'\xc2' first='[#?&@!]' last='[\\;]'
     [[ $t == *[[:cntrl:]]* || $t == *"$c1"[$'\x80'-$'\x9f']* ]] && { echo refused; return 0; }
     s=${t//[[:space:]]/}
     [[ -z $s ]] && { echo empty; return 0; }
     t=${t#"${t%%[![:space:]]*}"}
     t=${t%"${t##*[![:space:]]}"}
+    [[ $t == / ]] && { echo refused; return 0; }  # Enter would run the slash menu's first item
     [[ $t == $first* || $t == *[[:space:]]@* || $t == *$last ]] && { echo refused; return 0; }
     echo ok
 }

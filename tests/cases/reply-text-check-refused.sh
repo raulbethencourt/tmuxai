@@ -10,7 +10,7 @@ _rtc_rows() { # NAME TEXT ... -> NAME<TAB>verdict
     done
 }
 
-_rtc_names='esc tab newline del u0085 first_slash first_bang first_hash first_question first_amp first_at spaces_then_slash later_word_at trailing_backslash trailing_semicolon trailing_semicolon_spaces'
+_rtc_names='esc tab newline del u0085 bare_slash bare_slash_spaces slash_then_later_at slash_trailing_semicolon slash_trailing_backslash first_bang spaces_then_bang first_hash first_question first_amp first_at later_word_at trailing_backslash trailing_semicolon trailing_semicolon_spaces'
 
 expected() {
     local n
@@ -23,13 +23,17 @@ actual() {
         newline $'ab\ncd' \
         del $'ab\x7fcd' \
         u0085 $'ab\xc2\x85cd' \
-        first_slash '/clear' \
+        bare_slash '/' \
+        bare_slash_spaces '  /  ' \
+        slash_then_later_at '/compact see @file' \
+        slash_trailing_semicolon '/foo;' \
+        slash_trailing_backslash '/foo\' \
         first_bang '!ls' \
+        spaces_then_bang "   !ls" \
         first_hash '#note' \
         first_question '?help' \
         first_amp '&go' \
         first_at '@file' \
-        spaces_then_slash '   /clear' \
         later_word_at 'see @file.txt' \
         trailing_backslash 'done\' \
         trailing_semicolon 'done;' \

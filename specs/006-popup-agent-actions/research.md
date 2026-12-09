@@ -97,7 +97,7 @@ Byte matching is locale-independent (literal multibyte alternations under `LC_AL
   - it leaves a `;` in the middle unchanged.
 
   Replies ending in `;` are refused. Escaping the trailing `;` as `\;` would deliver it exactly on this evidence. It was rejected because it relies on undocumented argument parsing, while refusal is equally short and cannot go wrong.
-- **Command-like text.** A leading `/` opens slash commands, a leading `!` switches to bash mode and `@` opens file completion (Enter would pick a completion). A trailing `\` inserts a newline. `#`, `?` and `&` are refused as a precaution. Control characters would arrive as keys.
+- **Command-like text.** A leading `/` followed by text is a Claude slash command and is sent literally; Enter submits it, so a prefix like `/comp` runs Claude's top completion. A bare `/` is refused (Enter would run the first item of the slash menu). A leading `!` switches to bash mode and `@` opens file completion (Enter would pick a completion). A trailing `\` inserts a newline. `#`, `?` and `&` are refused as a precaution. Control characters would arrive as keys.
 - **Vim mode.**
   - **CAPTURED**: the owner's editor runs in vim mode and shows `-- INSERT --`. In NORMAL mode, text would be run as vim commands.
   - Only the INSERT marker proves it is safe to type, so panes without vim mode are always refused. That is acceptable for the single owner. L4 records whether a NORMAL marker exists.

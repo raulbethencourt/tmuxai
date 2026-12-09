@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# RED (spec 006, case 41: /clear and 'done;' are refused: nothing sent, one refusal line each.)
+# RED (spec 006, case 41: !ls and 'done;' are refused: nothing sent, one refusal line each.)
 source "$repo_root/tests/fixtures/actions-sandbox.sh"
 
 expected() {
-    as_expected_refusal 'refused: the reply has characters Claude would not take as plain text (control keys, a leading / ! # ? & @, an @mention, or a trailing \ or ;)'
-    as_expected_refusal 'refused: the reply has characters Claude would not take as plain text (control keys, a leading / ! # ? & @, an @mention, or a trailing \ or ;)'
+    as_expected_refusal 'refused: the reply has characters Claude would not take as plain text (control keys, a leading ! # ? & @, an @mention, or a trailing \ or ;)'
+    as_expected_refusal 'refused: the reply has characters Claude would not take as plain text (control keys, a leading ! # ? & @, an @mention, or a trailing \ or ;)'
 }
 
 one() {
@@ -17,6 +17,6 @@ one() {
 }
 
 actual() {
-    one $'/clear\n'
+    one $'!ls\n'
     one $'done;\n'
 }
