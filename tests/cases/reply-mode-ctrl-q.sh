@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# RED (inline reply box, case 14): Ctrl-Q in reply mode shows the cancel line and aborts (popup closes);
+# RED (inline reply box, case 14): Ctrl-Q in reply mode aborts silently (popup closes);
 # in normal mode it is a plain abort with no tmux call.
 source "$repo_root/tests/fixtures/reply-mode-sandbox.sh"
 
 expected() {
     echo '== reply'
-    rm_exp 'abort' 0 none "$RM_CANCEL"
+    rm_exp 'abort' 0 none
     echo '== normal'
     printf '[abort]\ntmux-calls=0\n'
 }

@@ -12,6 +12,7 @@
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # Must equal popup.sh's --prompt (pinned by tests/cases/popup-reply-bindings.sh).
 normal_prompt='󰀘  '
+reply_prompt='❯ '
 state="${TMUXAI_STATE_DIR:-}/reply"
 [ -d "${TMUXAI_STATE_DIR:-}" ] || state=''
 client="${4-}"
@@ -33,9 +34,9 @@ start() {
     "$here/focus-guard.sh" check "$pane" || return 0
     project=$("$here/actions.sh" reply-check "$pane" "$fp" "$client" 2>/dev/null)
     [ -n "$project" ] || return 0
-    if printf '%s\n%s\nReply to %s> \n%s' "$pane" "$fp" "$project" "${FZF_QUERY-}" 2>/dev/null >"$state.tmp" \
+    if printf '%s\n%s\n%s\n%s' "$pane" "$fp" "$reply_prompt" "${FZF_QUERY-}" 2>/dev/null >"$state.tmp" \
         && mv -f "$state.tmp" "$state" 2>/dev/null; then
-        printf 'disable-search+clear-query+change-prompt:Reply to %s> ' "$project"
+        printf 'disable-search+clear-query+change-prompt:%s' "$reply_prompt"
     else
         rm -f "$state.tmp" 2>/dev/null
         cancel_line
@@ -69,16 +70,15 @@ key() {
             # N2: a state file that cannot be removed would leave the popup stuck in reply mode.
             rm -f "$state" 2>/dev/null
             if [ -e "$state" ]; then cancel_line; leave; return 0; fi
+            [ -n "${FZF_QUERY//[[:space:]]/}" ] || { leave "$saved"; return 0; }
             # LF -> CR: `read` would keep only the first line; the CR makes reply_text_check refuse the whole reply.
             "$here/actions.sh" reply "$pane" "$fp" "$client" <<<"${FZF_QUERY//$'\n'/$'\r'}" >/dev/null 2>&1
             leave "$saved" ;;
         esc | ctrl-c)
             rm -f "$state" 2>/dev/null
-            cancel_line
             leave "$saved" ;;
         ctrl-q)
             rm -f "$state" 2>/dev/null
-            cancel_line
             printf abort ;;
         ctrl-d) printf delete-char ;;
         esac ;;

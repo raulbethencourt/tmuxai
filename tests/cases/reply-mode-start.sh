@@ -5,8 +5,8 @@ source "$repo_root/tests/fixtures/reply-mode-sandbox.sh"
 
 expected() {
     local fp; fp=$(pane_fingerprint <"$repo_root/tests/fixtures/claude-idle-prompt.txt")
-    rm_exp 'disable-search+clear-query+change-prompt:Reply to myproj> ' 0 present
-    printf 'pane=%%1\nfp=%s\nprompt=[Reply to myproj> ]\nquery=[ga]\n' "$fp"
+    rm_exp 'disable-search+clear-query+change-prompt:❯ ' 0 present
+    printf 'pane=%%1\nfp=%s\nprompt=[❯ ]\nquery=[ga]\n' "$fp"
 }
 
 actual() {

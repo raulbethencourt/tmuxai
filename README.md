@@ -37,11 +37,12 @@ On a Claude Code row, three keys act on that agent without leaving the popup. Pr
 `alt-?` in the popup to show or hide the key legend. The popup's own up/down bindings
 take precedence over custom up/down bindings in `FZF_DEFAULT_OPTS`.
 
-- `alt-r` **reply**: the query line becomes "Reply to <project>> "; type one line and
-  press Enter to send it to the agent's input and submit it. Esc or `ctrl-c` cancels the
-  reply and keeps the popup open. Only works at an empty prompt; Claude's dimmed suggested reply counts as empty.
-  Empty text sends nothing. Typing does not filter the list in reply mode. `ctrl-q` shows
-  the cancel line and then closes the popup.
+- `alt-r` **reply**: the query line becomes the reply prompt "❯ " and does not name the
+  project, so check the selected row before typing. Type one line and press Enter to send
+  it to the agent's input and submit it. Esc, `ctrl-c` and an empty Enter return to the
+  list with no message, and the popup stays open. Only works at an empty prompt; Claude's
+  dimmed suggested reply counts as empty. Whitespace-only text is treated as empty.
+  Typing does not filter the list in reply mode. `ctrl-q` closes the popup with no message.
 - `alt-a` **approve once**: answers a permission prompt with the allow-this-once option.
   It never chooses always-allow. Question dialogs are refused: answer those in the pane.
 - `alt-x` **kill**: stops the Claude session after a `y/N` question. The default is no.

@@ -224,10 +224,10 @@ Options for a follow-up feature:
 ## R10. Collecting the reply line and the yes/no answer
 
 **Decision**:
-- **Reply** no longer uses `execute`. Alt+R runs `transform(reply-mode.sh start {1} {3} <client>)`, which turns fzf's query line into the reply entry: `disable-search+clear-query+change-prompt:Reply to <project>> `. The list and preview stay visible and typing does not filter. Enter, Esc, Ctrl-C, Ctrl-Q, Ctrl-D and double-click share one transform, `reply-mode.sh key <client>`. It reads `$FZF_KEY`, `$FZF_QUERY` and `$FZF_PROMPT` from fzf's environment, so no `{q}` appears in any bind and the typed text never goes through fzf's shell quoting.
+- **Reply** no longer uses `execute`. Alt+R runs `transform(reply-mode.sh start {1} {3} <client>)`, which turns fzf's query line into the reply entry: `disable-search+clear-query+change-prompt:❯ `. The list and preview stay visible and typing does not filter. Enter, Esc, Ctrl-C, Ctrl-Q, Ctrl-D and double-click share one transform, `reply-mode.sh key <client>`. It reads `$FZF_KEY`, `$FZF_QUERY` and `$FZF_PROMPT` from fzf's environment, so no `{q}` appears in any bind and the typed text never goes through fzf's shell quoting.
   - In reply mode, Enter pipes the query to `actions.sh reply` on stdin (a here-string) and restores the saved filter.
-  - Esc and Ctrl-C cancel with one line and restore the filter; the popup stays open.
-  - Ctrl-Q cancels with one line and closes the popup.
+  - Esc and Ctrl-C restore the filter silently; the popup stays open. An empty or whitespace-only Enter does the same, without calling `actions.sh`.
+  - Ctrl-Q closes the popup silently.
   - Ctrl-D is `delete-char` in reply mode, so it never closes the popup. Double-click does nothing.
 - **Kill** still binds `execute(...)`. fzf hands the popup's terminal to `actions.sh`, then redraws the same list with the same row. Its question is read with plain `read -r` under an INT trap.
   - Enter confirms; an empty line cancels.

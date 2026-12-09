@@ -47,6 +47,6 @@ actual() {
     rm_key ctrl-q hello "$RM_REPLY" disabled
     echo "== d ctrl-q"; rm_summary
     rm_setup || return 1; rm_start ga; rm_clear_calls
-    rm_key enter hello 'Reply to other> ' disabled
+    rm_key enter hello 'other> ' disabled
     echo "== e other prompt"; rm_summary
 }

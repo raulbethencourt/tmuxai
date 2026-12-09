@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RED (inline reply box, case 13): Esc and Ctrl-C in reply mode cancel the reply: one cancel line, nothing sent,
+# RED (inline reply box, case 13): Esc and Ctrl-C in reply mode cancel the reply: silently, nothing sent,
 # leave actions restore the query, state file gone; the popup stays open (no abort). A following Enter in
 # normal mode is accept.
 source "$repo_root/tests/fixtures/reply-mode-sandbox.sh"
@@ -8,7 +8,7 @@ expected() {
     local k
     for k in esc ctrl-c; do
         echo "== $k"
-        rm_exp "$(rm_leave ga)" 0 none "$RM_CANCEL"
+        rm_exp "$(rm_leave ga)" 0 none
         echo '[accept]'
     done
 }

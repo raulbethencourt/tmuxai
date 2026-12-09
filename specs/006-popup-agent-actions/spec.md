@@ -41,7 +41,7 @@ Claude Code ends a turn by asking the user something and waits at its input prom
 4. **Given** a Claude entry is selected and its pane is showing a permission dialog or a question dialog, **When** the user tries to open the reply entry, **Then** the reply is refused, nothing is sent, and the popup explains in one line that the pane has a dialog open and that quick approve or jump should be used instead.
 5. *(Added 2026-12-07.)* **Given** a Claude entry is selected and its agent is busy working, **When** the user tries to open the reply entry, **Then** the reply is refused before any text is typed, and the popup explains why in one line.
 
-*Amended 2026-12-08:* the reply entry is the popup's own query line. Opening it turns the query into `Reply to <project>> ` with the list and preview still visible; Enter sends, and Esc or Ctrl-C restores the previous filter and keeps the popup open (`contracts/interfaces.md`, Reply mode).
+*Amended 2026-12-08:* the reply entry is the popup's own query line. Opening it turns the query into the reply prompt `❯ ` with the list and preview still visible; Enter sends, and Esc or Ctrl-C restores the previous filter and keeps the popup open (`contracts/interfaces.md`, Reply mode).
 
 ---
 

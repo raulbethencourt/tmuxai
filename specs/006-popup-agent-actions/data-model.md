@@ -36,7 +36,7 @@ One file, `$TMUXAI_STATE_DIR/reply`. `reply-mode.sh start` writes it at Alt+R; E
 |---|---|
 | 1 | pane, `%N`, from `{1}` at Alt+R |
 | 2 | screen fingerprint, from `{3}` at Alt+R |
-| 3 | reply prompt as shown, `Reply to <project>> ` (trailing space kept) |
+| 3 | reply prompt as shown, the constant `❯ ` (U+276F plus one space, trailing space kept) |
 | 4 onward | the saved filter (the query before Alt+R), restored on leave; may be empty |
 
 Written to a temporary file and moved into place, so a present file is complete. The mode is decided at every leave key: file present and fzf's prompt equal to line 3 is reply; no file and fzf's search enabled is normal; anything else is lost, which sends nothing.
@@ -67,8 +67,8 @@ Exactly one line per action, prefixed `tmuxai: `, sent with `display-message -c 
 | Outcome | Line (after the prefix) |
 |---|---|
 | reply submitted | `reply submitted to <project>` |
-| reply empty | `nothing sent (empty reply)` |
-| reply cancelled | `reply cancelled, nothing sent` (also Esc, Ctrl-C or Ctrl-Q in reply mode, and a lost reply state; shown by `reply-mode.sh`) |
+| reply empty | `nothing sent (empty reply)` (not reached from the popup: `reply-mode.sh` closes an empty or whitespace-only reply silently without calling `actions.sh`) |
+| reply cancelled | `reply cancelled, nothing sent` (shown by `reply-mode.sh` only for a lost or inconsistent reply state, or a state file that cannot be written; Esc, Ctrl-C, Ctrl-Q and an empty Enter in reply mode show nothing) |
 | approved | `approved once in <project>` |
 | stopped | `stopped "<name>" in <project>; resume with: claude attach <id>` |
 | kill cancelled | `kill cancelled, nothing stopped` |

@@ -37,7 +37,7 @@
 source "$repo_root/tests/fixtures/actions-sandbox.sh"
 
 RM_NORMAL='󰀘  '
-RM_REPLY='Reply to myproj> '
+RM_REPLY='❯ '
 RM_CANCEL='reply cancelled, nothing sent'
 RM_RESET="clear-query+enable-search+change-prompt(${RM_NORMAL})"
 rm_leave() { printf '%s+change-query:%s' "$RM_RESET" "$1"; }

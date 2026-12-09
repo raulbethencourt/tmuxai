@@ -42,7 +42,7 @@ Rules:
 **Invocation**: `actions.sh VERB PANE_REF SEEN_FINGERPRINT CLIENT`. VERB is `reply`, `reply-check`, `approve` or `kill`. `reply-check` runs the open-time screen checks of the reply entry: it prints the project label on stdout and shows no line on success.
 
 **Input**:
-- Reply reads one line from stdin, written by `reply-mode.sh` from fzf's query; kill reads at most one line from the popup terminal. EOF or Ctrl-C counts as cancel.
+- Reply reads one line from stdin, written by `reply-mode.sh` from fzf's query; kill reads at most one line from the popup terminal. EOF counts as cancel. Ctrl-C counts as cancel for kill; in reply mode `reply-mode.sh` closes the input before `actions.sh` runs.
 - Approve reads nothing.
 
 **Output**:
@@ -102,8 +102,8 @@ A missing `claude` or `jq` gives one line.
 
 ## Reply mode (`scripts/reply-mode.sh`)
 
-Alt+R runs `start`: guard check, `actions.sh reply-check`, then the state file `$TMUXAI_STATE_DIR/reply` (pane, fingerprint, reply prompt, saved query; written via tmp + mv) and the actions `disable-search+clear-query+change-prompt:Reply to <project>> `. The six leave keys run `key`, which decides the mode: state file present and `$FZF_PROMPT` equal to the stored prompt is reply; no state file and `$FZF_INPUT_STATE` enabled is normal (fzf's default action for the key); anything else is lost.
+Alt+R runs `start`: guard check, `actions.sh reply-check`, then the state file `$TMUXAI_STATE_DIR/reply` (pane, fingerprint, reply prompt, saved query; written via tmp + mv) and the actions `disable-search+clear-query+change-prompt:❯ `. The six leave keys run `key`, which decides the mode: state file present and `$FZF_PROMPT` equal to the stored prompt is reply; no state file and `$FZF_INPUT_STATE` enabled is normal (fzf's default action for the key); anything else is lost.
 
-- Reply mode: Enter removes the state file (if that fails, treated as lost), sends the query through `actions.sh reply` to the locked pane, restores prompt, search and saved query. Esc and Ctrl-C cancel with one line and restore. Ctrl-Q cancels with one line and aborts. Ctrl-D is `delete-char`. Double-click is ignored.
+- Reply mode: Enter removes the state file (if that fails, one cancel line and restore). An empty or whitespace-only query restores prompt, search and saved query with no message and does not call `actions.sh`. Otherwise Enter sends the query through `actions.sh reply` to the locked pane, then restores. Esc and Ctrl-C restore silently. Ctrl-Q removes the state file and aborts silently. Ctrl-D is `delete-char`. Double-click is ignored.
 - Lost mode: state file removed, one cancel line, nothing sent, prompt and search reset (Ctrl-Q aborts).
-- One line per action: reply-check's refusal, or the line of `reply` at Enter, or the cancel line.
+- One line per action: reply-check's refusal, or the line of `reply` at Enter, or the cancel line (lost or inconsistent reply state, or a state file that cannot be written). Silent cancels (Esc, Ctrl-C, Ctrl-Q, empty Enter in reply mode) show no line.
