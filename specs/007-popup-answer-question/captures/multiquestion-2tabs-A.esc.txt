@@ -1,0 +1,45 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;102mv2.1.339
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;102mOpus 5.5 with high effort · Claude Ultra
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;102m/tmp/tmuxai-scratch.iwKEBx
+
+  ⎿  SessionStart:startup says: deja recalled 3 prior sessions from this project · most re-used: "Can you check all this test t…" 2×
+
+[48;5;59m❯ [38;5;223mUse your AskUserQuestion tool with TWO questions in one call: "Which color?" (header Color; options Red, Blue) and "Which size?" (header Size; [39m     
+  [38;5;223moptions Small, Large). Do nothing else.[39m                                                                                                             
+[38;5;102m[49m  ⎿  UserPromptSubmit says: deja-vu — from Claude Code, today: "Use your AskUserQuestion tool to ask one…" (via nothing, else)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[39m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [1mAsk[0m [1;7m Color [0m  Size   Submit
+
+  Which color?
+  [38;5;145m❯[39m [38;5;102m1.[39m [38;5;145mRed
+[39m       [38;5;102mChoose red.[39m                                
+    [38;5;102m2.[39m Blue                                                                                                                                         
+       [38;5;102mChoose blue.[39m                                                                                                                                   
+    [38;5;102m3. Type something else
+
+[39m  [38;5;102m↑/↓ to navigate · ←/→ to switch · Enter to select · Esc to cancel
+[38;5;145m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tmuxai session restore list ─

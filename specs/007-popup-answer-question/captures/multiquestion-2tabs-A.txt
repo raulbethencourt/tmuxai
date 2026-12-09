@@ -1,0 +1,45 @@
+
+ ▐▛███▛█   Claude Code v2.1.339
+▝▜██████▀  Opus 5.5 with high effort · Claude Ultra
+ ▝▝   ▝▝   /tmp/tmuxai-scratch.iwKEBx
+
+  ⎿  SessionStart:startup says: deja recalled 3 prior sessions from this project · most re-used: "Can you check all this test t…" 2×
+
+❯ Use your AskUserQuestion tool with TWO questions in one call: "Which color?" (header Color; options Red, Blue) and "Which size?" (header Size;      
+  options Small, Large). Do nothing else.                                                                                                             
+  ⎿  UserPromptSubmit says: deja-vu — from Claude Code, today: "Use your AskUserQuestion tool to ask one…" (via nothing, else)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Color   Size   Submit
+
+  Which color?
+  ❯ 1. Red
+       Choose red.                                
+    2. Blue                                                                                                                                         
+       Choose blue.                                                                                                                                   
+    3. Type something else
+
+  ↑/↓ to navigate · ←/→ to switch · Enter to select · Esc to cancel
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tmuxai session restore list ─

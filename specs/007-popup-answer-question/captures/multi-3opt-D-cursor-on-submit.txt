@@ -1,0 +1,45 @@
+
+
+● You chose Date.                
+
+✻ Churned for 2s · done 10:46 AM                                                                                                                      
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended),        
+  Banana, Cherry, Date (each with a short description). Do nothing else.                                                                              
+
+● Answered Claude's questions:
+  ⎿  · Which fruit? → Cherry
+
+● You chose Cherry.             
+
+✻ Crunched for 2s · done 10:47 AM                                                                                                                     
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended),        
+  Banana, Cherry, Date (each with a short description). Do nothing else.                                                                              
+
+● Answered Claude's questions:
+  ⎿  · Which fruit? → Date
+
+● You chose Date.                
+
+✻ Sautéed for 2s · done 10:47 AM                                                                                                                      
+
+❯ Use your AskUserQuestion tool to ask one question "Which toppings?" with header Toppings, multiSelect true, and exactly 3 options: Cheese, Ham,     
+  Olives (each with a short description). Do nothing else.                                                                                            
+  ⎿  UserPromptSubmit says: deja-vu — from Claude Code, today: "Use the AskUserQuestion tool to ask me w…" (via nothing, else)
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Toppings
+
+  Which toppings?
+    1. [✔] Cheese                                                                                                                                     
+           Melted and savory.                                                                                                                         
+    2. [ ] Ham                                                                                                                                        
+           Salty cured meat.
+    3. [✔] Olives                                     
+           Briny and sliced.
+    4. [ ] Type something else                                                                                                                        
+  ❯    Submit                                                           
+
+  ↑/↓ to navigate · Enter to confirm · Esc to cancel   
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tmuxai session restore list ─
