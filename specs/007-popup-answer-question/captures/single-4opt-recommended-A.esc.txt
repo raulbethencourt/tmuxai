@@ -1,0 +1,45 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;102mv2.1.339
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;102mOpus 5.5 with high effort · Claude Ultra
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;102m/tmp/tmuxai-scratch.iwKEBx
+
+
+[48;5;59m❯ [38;5;223mUse your AskUserQuestion tool to ask one single-select question "Which color?" with header Color and exactly 2 options: Red and Blue (each with a [39m  
+  [38;5;223mshort description). Do nothing else.[39m                                                                                                                
+
+[38;5;102m[49m●[39m Answered Claude's questions:
+[38;5;102m  ⎿  · Which color? → Blue
+  ⎿  [1m1[0m[38;5;102m skill available
+
+[38;5;223m●[39m You selected Blue.
+
+[38;5;102m✻[39m [38;5;102mCrunched for 3s · done 10:46 AM
+
+[48;5;59m❯ [38;5;223mUse your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended), [39m       
+  [38;5;223mBanana, Cherry, Date (each with a short description). Do nothing else.[39m                                                                              
+
+
+
+
+
+
+
+
+
+
+[49m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [1mAsk[0m[38;5;102m · [39mFruit
+
+  Which fruit?
+  [38;5;145m❯[39m [38;5;102m1.[39m [38;5;145mApple (Recommended)
+[39m       [38;5;102mCrisp and sweet.
+[39m    [38;5;102m2.[39m Banana
+       [38;5;102mSoft and creamy.
+[39m    [38;5;102m3.[39m Cherry
+       [38;5;102mSmall and tart.[39m                              
+    [38;5;102m4.[39m Date
+       [38;5;102mRich and chewy.[39m                                                                                                                                
+    [38;5;102m5. Type something else[39m                                              
+
+  [38;5;102m↑/↓ to navigate · Enter to select · Esc to cancel[39m    
+[38;5;145m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tmuxai session restore list ─

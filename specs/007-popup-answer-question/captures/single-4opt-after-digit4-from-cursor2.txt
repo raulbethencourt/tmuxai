@@ -1,0 +1,45 @@
+
+ ▐▛███▛█   Claude Code v2.1.339
+▝▜██████▀  Opus 5.5 with high effort · Claude Ultra
+ ▝▝   ▝▝   /tmp/tmuxai-scratch.iwKEBx
+
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which color?" with header Color and exactly 2 options: Red and Blue (each with a   
+  short description). Do nothing else.                                                                                                                
+
+● Answered Claude's questions:
+  ⎿  · Which color? → Blue
+  ⎿  1 skill available
+
+● You selected Blue.
+
+✻ Crunched for 3s · done 10:46 AM
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended),        
+  Banana, Cherry, Date (each with a short description). Do nothing else.                                                                              
+
+● Answered Claude's questions:
+  ⎿  · Which fruit? → Date
+
+● You chose Date.
+
+✻ Churned for 2s · done 10:46 AM
+
+
+
+
+             
+
+              
+                          
+                       
+             
+                       
+             
+
+           
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tmuxai session restore list ─
+❯                                                                       
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   tmuxai-scratch.iwKEBx  Opus 5.5  think:high  ctx 17%
+  -- INSERT -- ⏵⏵ auto mode on (shift+tab to cycle) · ← 3 agents                                                                                      

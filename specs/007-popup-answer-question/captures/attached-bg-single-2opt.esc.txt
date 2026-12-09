@@ -1,0 +1,45 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;102mv2.1.339
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;102mOpus 5.5 with high effort · Claude Ultra
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;102m/tmp/tmuxai-scratch.iwKEBx
+
+  ⎿  SessionStart:startup says: deja recalled 3 prior sessions from this project · most re-used: "Can you check all this test t…" 2×
+
+[48;5;59m❯ [38;5;223mUse your AskUserQuestion tool to ask one single-select question "Which color?" with header Color and exactly 2 options: Red and Blue (each with a [39m  
+  [38;5;223mshort description). Do nothing else.[39m                                                                                                                
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[49m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [1mAsk[0m[38;5;102m · [39mColor
+
+  Which color?
+  [38;5;145m❯[39m [38;5;102m1.[39m [38;5;145mRed
+[39m       [38;5;102mA warm, bold color.
+[39m    [38;5;102m2.[39m Blue
+       [38;5;102mA cool, calm color.
+[39m    [38;5;102m3. Type something else
+
+[39m  [38;5;102m↑/↓ to navigate · Enter to select · Esc to cancel

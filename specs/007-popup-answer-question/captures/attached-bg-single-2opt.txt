@@ -1,0 +1,45 @@
+
+ ▐▛███▛█   Claude Code v2.1.339
+▝▜██████▀  Opus 5.5 with high effort · Claude Ultra
+ ▝▝   ▝▝   /tmp/tmuxai-scratch.iwKEBx
+
+  ⎿  SessionStart:startup says: deja recalled 3 prior sessions from this project · most re-used: "Can you check all this test t…" 2×
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which color?" with header Color and exactly 2 options: Red and Blue (each with a   
+  short description). Do nothing else.                                                                                                                
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Color
+
+  Which color?
+  ❯ 1. Red
+       A warm, bold color.
+    2. Blue
+       A cool, calm color.
+    3. Type something else
+
+  ↑/↓ to navigate · Enter to select · Esc to cancel

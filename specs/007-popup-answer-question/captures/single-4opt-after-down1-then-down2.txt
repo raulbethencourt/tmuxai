@@ -1,0 +1,45 @@
+
+
+● You selected Blue.
+
+✻ Crunched for 3s · done 10:46 AM                                                                                                                     
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended),        
+  Banana, Cherry, Date (each with a short description). Do nothing else.                                                                              
+
+● Answered Claude's questions:
+  ⎿  · Which fruit? → Date
+
+● You chose Date.
+
+✻ Churned for 2s · done 10:46 AM
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended),        
+  Banana, Cherry, Date (each with a short description). Do nothing else.                                                                              
+
+● Answered Claude's questions:
+  ⎿  · Which fruit? → Cherry
+
+● You chose Cherry.
+
+✻ Crunched for 2s · done 10:47 AM
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended),        
+  Banana, Cherry, Date (each with a short description). Do nothing else.                                                                              
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Fruit
+
+  Which fruit?
+    1. Apple (Recommended)       
+       Crisp and sweet.
+    2. Banana                                                                                                                                         
+       Soft and creamy.                                                                                                                               
+    3. Cherry
+       Small and tart.                              
+  ❯ 4. Date
+       Rich and chewy.                                                                                                                                
+    5. Type something else                                              
+
+  ↑/↓ to navigate · Enter to select · Esc to cancel    
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tmuxai session restore list ─
