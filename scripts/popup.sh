@@ -573,7 +573,7 @@ selection=$(printf '%s\n' "$rows" | fzf \
     --margin="$_tmuxai_owner_fzf_margin" \
     --padding="$_tmuxai_owner_fzf_padding" \
     --info=inline \
-    --header $'M-r reply  M-a approve  M-x kill  M-? hide this' \
+    --header $'M-r reply  M-a approve  M-q answer  M-x kill  M-? hide this' \
     --bind 'start:hide-header' \
     --bind 'alt-?:toggle-header' \
     "--bind=tab:up${_tmuxai_mark}" \
@@ -588,8 +588,9 @@ selection=$(printf '%s\n' "$rows" | fzf \
     "--bind=page-up:page-up${_tmuxai_mark}" \
     "--bind=page-down:page-down${_tmuxai_mark}" \
     --bind "focus:execute-silent(${guard_q} focus {1})" \
-    --bind "alt-a:execute-silent(${guard_q} check {1} && ${script_dir_q}/actions.sh approve {1} {3} $(shell_quote "$invoking_client"))" \
+    --bind "alt-a:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh approve {1} {3} $(shell_quote "$invoking_client"))" \
     --bind "alt-r:transform(${reply_q} start {1} {3} $(shell_quote "$invoking_client"))" \
+    --bind "alt-q:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh answer {1} {3} $(shell_quote "$invoking_client"))" \
     --bind "enter,esc,ctrl-c,ctrl-q,ctrl-d,double-click:transform(${reply_q} key $(shell_quote "$invoking_client"))" \
     --bind "alt-x:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh kill {1} {3} $(shell_quote "$invoking_client"))" \
     --bind "every(1):reload-sync(${script_dir_q}/list-agents.sh 2>/dev/null)" \

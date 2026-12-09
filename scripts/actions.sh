@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/actions.sh VERB PANE_REF SEEN_FINGERPRINT CLIENT — popup agent actions
-# (spec 006). Ends every run with exactly one `tmuxai: ...` outcome line on the
+# (spec 006; spec 007 adds `answer`). Ends every run with exactly one `tmuxai: ...` outcome line on the
 # invoking client (a successful `reply-check` shows none: it prints the project label
 # on stdout, the reply's own line comes later), exits 0 and writes nothing to stderr. This file holds the
 # argument contract and the checks every verb shares; the verbs themselves are
@@ -53,30 +53,53 @@ common_checks() {
 }
 
 case "$verb" in
-    reply | reply-check | approve | kill) ;;
+    reply | reply-check | approve | kill | answer) ;;
     *) outcome "refused: unknown action" ;;
 esac
 
 common_checks
 
-# approve — one literal `1` (never Enter, never the always-allow option) when
-# the screen is a permission dialog unchanged since the popup last showed it.
-# Capture matches list-agents.sh exactly (plain `capture-pane -p -t`).
-approve() {
-    local content kind fp
+# approve — one literal digit (never Enter) when the screen is a permission dialog unchanged
+# since the popup last showed it. Without a terminal or fzf: option 1, "approved once". With
+# both: the prompt's own options (always-allow included) are picked in fzf, cursor on 1, and
+# every check reruns after the pick. Capture matches list-agents.sh exactly (plain `capture-pane -p -t`).
+approve_screen_check() {
+    local content kind fp n label
     content=$(tmux capture-pane -p -t "$pane" 2>/dev/null)
+    fp=$(printf '%s' "$content" | pane_fingerprint)
+    [ -z "${recheck-}" ] || [[ ${3-} =~ ^[0-9]+$ && $fp = "$3" ]] \
+        || outcome "refused: $project changed since the last refresh; nothing sent"
     kind=$(printf '%s' "$content" | claude_screen_kind)
     case "$kind" in
         permission) ;;
         question) outcome 'refused: only permission prompts can be approved from the popup' ;;
         *) outcome "refused: $project has no pending permission prompt" ;;
     esac
-    fp=$(printf '%s' "$content" | pane_fingerprint)
     [[ ${3-} =~ ^[0-9]+$ && $fp = "$3" ]] \
         || outcome "refused: $project changed since the last refresh; nothing sent"
-    tmux send-keys -t "$pane" -l 1 2>/dev/null \
+    ans_question='' ans_labels=()
+    {
+        IFS= read -r ans_question
+        while IFS=$'\t' read -r n label; do ans_labels+=("$(_tmuxai_sanitize_field "$label")"); done
+    } < <(printf '%s' "$content" | claude_permission_options)
+    ans_question=$(_tmuxai_sanitize_field "$ans_question")
+}
+
+approve() {
+    local pick=1 label=''
+    approve_screen_check "$@"
+    if [ -t 0 ] && command -v fzf >/dev/null 2>&1 && [ "${#ans_labels[@]}" -ge 2 ]; then
+        answer_pick_fzf Approve 'approval cancelled, nothing sent'
+        common_checks
+        recheck=1; approve_screen_check "$@"
+        [ "$pick" -le "${#ans_labels[@]}" ] \
+            || outcome 'refused: that is not one of the listed option numbers; nothing sent'
+        label=${ans_labels[pick-1]}
+    fi
+    tmux send-keys -t "$pane" -l "$pick" 2>/dev/null \
         || outcome "failed: could not send keys to $project"
-    outcome "approved once in $project"
+    [ "$pick" = 1 ] && outcome "approved once in $project"
+    outcome "sent option $pick \"$label\" to $project"
 }
 
 # reply_screen_check — the pane must sit at an empty prompt, unchanged since the
@@ -114,6 +137,79 @@ reply() {
     tmux send-keys -t "$pane" Enter 2>/dev/null \
         || outcome "failed: the text reached $project but Enter was not sent; the text may remain in its input"
     outcome "reply submitted to $project"
+}
+
+# answer_screen_check — the pane must show a readable single-pick question, unchanged
+# since the popup last showed it. Sets ans_question and ans_labels (index = option number - 1).
+# Fingerprint first, then kind (research R6).
+answer_screen_check() {
+    local content fp verdict n label
+    content=$(tmux capture-pane -p -t "$pane" 2>/dev/null)
+    fp=$(printf '%s' "$content" | pane_fingerprint)
+    [[ ${3-} =~ ^[0-9]+$ && $fp = "$3" ]] \
+        || outcome "refused: $project changed since the last refresh; nothing sent"
+    [ "$(printf '%s' "$content" | claude_screen_kind)" != permission ] \
+        || outcome "refused: $project has a permission prompt open, not a question; use M-a to approve or jump to it"
+    ans_question='' ans_labels=()
+    {
+        IFS= read -r verdict
+        case $verdict in
+            single) ;;
+            tabs) outcome "refused: $project's question has several parts; answer it in the pane" ;;
+            multi) outcome "refused: $project's question allows several picks; answer it in the pane" ;;
+            none) outcome "refused: $project has no question to answer" ;;
+            *) outcome "refused: could not read $project's question without doubt; answer it in the pane" ;;
+        esac
+        IFS= read -r ans_question
+        while IFS=$'\t' read -r n label; do ans_labels+=("$(_tmuxai_sanitize_field "$label")"); done
+    } < <(printf '%s' "$content" | claude_question_options)
+    ans_question=$(_tmuxai_sanitize_field "$ans_question")
+    [ "${#ans_labels[@]}" -ge 1 ] \
+        || outcome "refused: could not read $project's question without doubt; answer it in the pane"
+}
+
+# answer — one option number, sent as one literal digit (no Enter). On a terminal with fzf the
+# options are picked in fzf (digit keys jump and accept, Esc cancels); otherwise the list is
+# printed and the number typed. Either way the pick goes through the same checks.
+answer_pick_fzf() {
+    local i binds='' line verb=${1:-Answer} cancel=${2:-answer cancelled, nothing sent}
+    for i in "${!ans_labels[@]}"; do
+        (( i < 9 )) && binds+="${binds:+,}$((i + 1)):pos($((i + 1)))+accept"
+    done
+    trap 'outcome "$cancel"' INT
+    line=$(for i in "${!ans_labels[@]}"; do printf '%d. %s\n' $((i + 1)) "${ans_labels[i]}"; done \
+        | fzf --disabled --no-sort --layout=reverse --height=100% --no-info \
+            --border=rounded --padding=1,3 --margin=1,2 \
+            --header="$ans_question" --prompt="$verb $project ❯ " \
+            --footer="1-${#ans_labels[@]} or ↑/↓ Enter · Esc cancels" --bind="$binds") \
+        || outcome "$cancel"
+    trap '' INT
+    pick=${line%%.*}
+}
+
+answer() {
+    local pick i count
+    answer_screen_check "$@"
+    count=${#ans_labels[@]}
+    if [ -t 0 ] && command -v fzf >/dev/null 2>&1; then
+        answer_pick_fzf
+    else
+        printf '%s\n\n' "$ans_question"
+        for i in "${!ans_labels[@]}"; do printf '  %d. %s\n' $((i + 1)) "${ans_labels[i]}"; done
+        printf 'Pick an option for %s, 1-%d (empty cancels): ' "$project" "$count"
+        read_answer pick 'answer cancelled, nothing sent' || outcome 'answer cancelled, nothing sent'
+    fi
+    pick=${pick//[[:space:]]/}
+    [ -n "$pick" ] || outcome 'answer cancelled, nothing sent'
+    [[ $pick =~ ^[123456789]$ ]] && [ "$pick" -le "$count" ] \
+        || outcome 'refused: that is not one of the listed option numbers; nothing sent'
+    common_checks
+    answer_screen_check "$@"
+    [ "$pick" -le "${#ans_labels[@]}" ] \
+        || outcome 'refused: that is not one of the listed option numbers; nothing sent'
+    tmux send-keys -t "$pane" -l "$pick" 2>/dev/null \
+        || outcome "failed: could not send keys to $project"
+    outcome "sent option $pick \"${ans_labels[pick-1]}\" to $project"
 }
 
 # kill_resolve_id — prints the session id this pane shows, or nothing when it
@@ -176,4 +272,5 @@ kill_session() {
 [ "$verb" = reply ] && reply "$@"
 [ "$verb" = reply-check ] && { reply_screen_check "$@"; printf '%s\n' "$project"; }
 [ "$verb" = kill ] && kill_session
+[ "$verb" = answer ] && answer "$@"
 exit 0

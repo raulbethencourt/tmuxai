@@ -33,7 +33,7 @@ the selected pane's recent output, and again to hide it.
 
 ## Actions
 
-On a Claude Code row, three keys act on that agent without leaving the popup. Press
+On a Claude Code row, four keys act on that agent without leaving the popup. Press
 `alt-?` in the popup to show or hide the key legend. The popup's own up/down bindings
 take precedence over custom up/down bindings in `FZF_DEFAULT_OPTS`.
 
@@ -43,18 +43,27 @@ take precedence over custom up/down bindings in `FZF_DEFAULT_OPTS`.
   list with no message, and the popup stays open. Only works at an empty prompt; Claude's
   dimmed suggested reply counts as empty. Whitespace-only text is treated as empty.
   Typing does not filter the list in reply mode. `ctrl-q` closes the popup with no message.
-- `alt-a` **approve once**: answers a permission prompt with the allow-this-once option.
-  It never chooses always-allow. Question dialogs are refused: answer those in the pane.
+- `alt-a` **approve**: with fzf, lists the permission prompt's own options, including
+  always-allow, with the cursor on 1; pick one (digit keys jump and accept) and that single
+  digit is sent. Without fzf it approves once (option 1, never always-allow). Question
+  dialogs are still refused: answer those with `alt-q`.
 - `alt-x` **kill**: stops the Claude session after a `y/N` question. The default is no.
   The session stays resumable with `claude attach <id>`, and the pane returns to its
   shell. Every other pane showing the same session stops too. The session is identified
   only by an exact `claude attach <id>` process line in the pane, or by a pane title that
   matches exactly one session in its folder. Otherwise, and in Claude's agent list, kill
   is refused. Restart is not offered.
+- `alt-q` **answer**: answers a waiting question that has one pick. The popup lists the
+  question and its numbered options: with `fzf` installed, press the option's number key
+  or move to it and press Enter; without it, type the number and press Enter. The digit
+  is sent to the pane with no Enter. `esc`, `ctrl-c`, EOF or an empty line cancels. Tabbed,
+  multi-pick, permission, no-question and unreadable screens are refused with their
+  reason. While background subagents run, the screen keeps changing, so the answer is
+  refused as "changed since the last refresh".
 
 Cancel a reply with `esc` or `ctrl-c`. In kill, `ctrl-c`, an empty line or `n` also cancels.
 
-The three keys do nothing on pi or opencode rows; each says the action is for Claude
+The four keys do nothing on pi or opencode rows; each says the action is for Claude
 Code only.
 
 Every action re-checks its pane before sending anything, and refuses with one line when:

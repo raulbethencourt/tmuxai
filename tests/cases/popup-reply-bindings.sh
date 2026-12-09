@@ -13,7 +13,7 @@ actual() {
     if grep -Fq -- '--bind "enter,esc,ctrl-c,ctrl-q,ctrl-d,double-click:transform(${reply_q} key $(shell_quote "$invoking_client"))"' "$src"; then echo 'leave-bind ok'; else echo 'leave-bind fail'; fi
     if printf '%s\n' "$code" | grep -Fq '{q}'; then echo 'no-q fail'; else echo 'no-q ok'; fi
     if printf '%s\n' "$code" | grep -Fq 'actions.sh reply'; then echo 'no-actions-reply fail'; else echo 'no-actions-reply ok'; fi
-    if grep -Fxq '    --bind "alt-a:execute-silent(${guard_q} check {1} && ${script_dir_q}/actions.sh approve {1} {3} $(shell_quote "$invoking_client"))" \' "$src"; then echo 'alt-a ok'; else echo 'alt-a fail'; fi
+    if grep -Fxq '    --bind "alt-a:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh approve {1} {3} $(shell_quote "$invoking_client"))" \' "$src"; then echo 'alt-a ok'; else echo 'alt-a fail'; fi
     if grep -Fxq '    --bind "alt-x:execute(${guard_q} check {1} && ${script_dir_q}/actions.sh kill {1} {3} $(shell_quote "$invoking_client"))" \' "$src"; then echo 'alt-x ok'; else echo 'alt-x fail'; fi
     # fzf uses the last bind for a key: each of the six must be named by exactly one --bind (the leave bind)
     for k in enter esc ctrl-c ctrl-q ctrl-d double-click; do
