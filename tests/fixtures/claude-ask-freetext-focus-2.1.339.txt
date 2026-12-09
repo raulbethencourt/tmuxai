@@ -1,0 +1,50 @@
+
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Model · Plan
+ ▝▝   ▝▝   /tmp/tmuxai-scratch.iwKEBx
+
+
+  ⎿  SessionStart:startup says: hook output omitted
+
+❯ Use your AskUserQuestion tool to ask one single-select question "Which fruit?" with header Fruit and exactly 4 options: Apple (Recommended), Banana, Cherry
+  and Date (each with a short description). Do nothing else.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Fruit
+
+  Which fruit?
+    1. Apple (Recommended)
+       Crisp, sweet and widely available.
+    2. Banana
+       Soft, sweet and easy to peel.
+    3. Cherry
+       Small, juicy stone fruit.
+    4. Date
+       Very sweet dried palm fruit.
+  ❯ 5. Type something else
+
+  -- INSERT -- · ↑/↓ to navigate · Enter to submit · ctrl+g to edit in Nvim
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tool-free ready handshake ─

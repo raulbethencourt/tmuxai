@@ -2494,6 +2494,33 @@ claude_screen_kind() {
         }'
 }
 
+# claude_permission_options — pane text on stdin; prints the dialog question, then one
+# "N<TAB>label" line per option (wrapped lines, indented 4+ spaces, are joined to their
+# option with one space). Prints nothing unless claude_screen_kind says permission and the
+# options read cleanly. Same anchor and line shapes as claude_screen_kind. Pure.
+claude_permission_options() {
+    local content
+    content=$(cat)
+    [ "$(printf '%s\n' "$content" | claude_screen_kind)" = permission ] || return 0
+    printf '%s\n' "$content" | strip_claude_tasklist | LC_ALL=C awk '
+        { sub(/ +$/, ""); l[NR] = $0 }
+        END {
+            for (i = NR; i > 0 && !o; i--) if (l[i] == " ❯ 1. Yes") o = i
+            if (!o || l[o-1] !~ /\?$/) exit
+            q = substr(l[o-1], 2)
+            if (l[o-1] !~ /^ Do you want to / && o > 2) q = substr(l[o-2], 2) " " q
+            cnt = 1; lab[1] = "Yes"
+            for (i = o + 1; i <= NR; i++) {
+                if (l[i] ~ /^   [2-9]\. [^ ]/ && substr(l[i], 4, 1) == cnt + 1) { cnt++; lab[cnt] = substr(l[i], 7) }
+                else if (l[i] ~ /^    +[^ ]/) { sub(/^ +/, "", l[i]); lab[cnt] = lab[cnt] " " l[i] }
+                else break
+            }
+            if (cnt < 2) exit
+            print q
+            for (i = 1; i <= cnt; i++) printf "%d\t%s\n", i, lab[i]
+        }'
+}
+
 # reply_text_check TEXT — prints empty, refused or ok (specs/006-popup-agent-actions/
 # research.md R3). Runs under LC_ALL=C so the C1 range is the byte pair C2 80..9F
 # (a lead byte never appears inside a character), the same in every locale.
@@ -2516,4 +2543,58 @@ reply_text_check() {
     [[ $t == / ]] && { echo refused; return 0; }  # Enter would run the slash menu's first item
     [[ $t == $first* || $t == *[[:space:]]@* || $t == *$last ]] && { echo refused; return 0; }
     echo ok
+}
+
+# claude_question_options — pane text on stdin; prints a verdict on line 1:
+# single, tabs, multi, unreadable or none. For single only: line 2 is the
+# question, then one "N<TAB>label" line per real option (the free-text row is
+# the anchor, never output). Specs/007-popup-answer-question/research.md R3,
+# rules 1 to 6. Every pattern is a whole-line match over literal multibyte
+# strings under LC_ALL=C; trailing ASCII spaces are trimmed per line. Pure.
+# Extension of rule 2 (gate L8): any bottom footer that holds "↑/↓ to navigate"
+# but is neither the single-pick nor the multi-pick footer (e.g. the INSERT
+# variant shown with the free-text row focused) is unreadable, not none.
+claude_question_options() {
+    strip_claude_tasklist | LC_ALL=C awk '
+        function out(v) { print v; exit }
+        { sub(/ +$/, ""); l[NR] = $0 }
+        END {
+            rule = "^(─)+( .* (─)+)?$"
+            n = NR
+            while (n > 0 && (l[n] ~ /^$/ || l[n] ~ rule || l[n] ~ /^(  |❯ )(●|◯) /)) {
+                if (l[n] ~ /^❯ /) out("unreadable")
+                n--
+            }
+            if (n == 0) out("none")
+            e = l[n]
+            if (index(e, "←/→ to switch") || index(e, "Tab/Arrow keys to navigate")) out("tabs")
+            if (index(e, "Space to toggle") || e == "  ↑/↓ to navigate · Enter to confirm · Esc to cancel") out("multi")
+            if (e != "  ↑/↓ to navigate · Enter to select · Esc to cancel") {
+                if ((index(e, "Enter to select") && index(e, "Esc to cancel")) || index(e, "↑/↓ to navigate")) out("unreadable")
+                out("none")
+            }
+            f = n - 1
+            while (f > 0 && l[f] ~ /^$/) f--
+            if (f < 1 || l[f] !~ /^    [0-9]\. Type something else$/) out("unreadable")
+            k = substr(l[f], 5, 1)
+            for (h = f - 1; h > 0 && l[h] !~ /^  Ask · [^ ]/; h--) ;
+            if (h < 2 || l[h-1] !~ rule) out("unreadable")
+            q = ""; cnt = 0; cur = 0
+            for (i = h + 1; i < f; i++) {
+                if (l[i] ~ /^  ❯ [0-9]\. [^ ]/ || l[i] ~ /^    [0-9]\. [^ ]/) {
+                    d = (l[i] ~ /^  ❯/) ? 2 : 0  # "❯" is 3 bytes under LC_ALL=C, 1 column
+                    if (d) cur++
+                    if (substr(l[i], 5 + d, 1) != cnt + 1) out("unreadable")
+                    cnt++
+                    lab[cnt] = substr(l[i], 8 + d)
+                } else if (cnt == 0 && l[i] ~ /^$/) {
+                } else if (cnt == 0 && l[i] ~ /^  [^ ]/ && l[i] !~ /^  ❯/) {
+                    q = (q == "" ? "" : q " ") substr(l[i], 3)
+                } else if (cnt > 0 && l[i] ~ /^       +[^ ]/) {
+                } else out("unreadable")
+            }
+            if (q == "" || cnt < 1 || cnt > 8 || k != cnt + 1 || cur != 1) out("unreadable")
+            print "single"; print q
+            for (i = 1; i <= cnt; i++) printf "%d\t%s\n", i, lab[i]
+        }'
 }
