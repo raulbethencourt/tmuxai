@@ -1,4 +1,8 @@
+<p align="center"><img src="docs/images/logo.svg" alt="tmuxai" width="360"></p>
+
 # tmuxai
+
+![The tmuxai popup open over a Claude session](docs/images/popup.png)
 
 A tmux popup that lists every `claude`, `pi`, and `opencode` agent running anywhere on
 the server, tells you which one is working, waiting on you, or done, and jumps you to
